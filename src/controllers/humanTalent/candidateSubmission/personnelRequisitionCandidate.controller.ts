@@ -90,9 +90,16 @@ export const createPersonnelRequisitionCandidate =
                     ? body.observation.trim()
                     : "";
 
-            const identificationTypeId = Number(
-                body.identificationTypeId
-            );
+                 // El tipo de identificación es opcional: null cuando no se envía.
+            const hasIdentificationTypeId =
+                body.identificationTypeId !== undefined &&
+                body.identificationTypeId !== null &&
+                String(body.identificationTypeId).trim() !== "";
+
+            const identificationTypeId =
+                hasIdentificationTypeId
+                    ? Number(body.identificationTypeId)
+                    : null;
 
             const identificationNumber =
                 typeof body.identificationNumber === "string"
@@ -135,9 +142,13 @@ export const createPersonnelRequisitionCandidate =
                 });
             }
 
+                      // Si se envía el tipo, debe ser un id válido.
             if (
-                !Number.isInteger(identificationTypeId) ||
-                identificationTypeId <= 0
+                identificationTypeId !== null &&
+                (
+                    !Number.isInteger(identificationTypeId) ||
+                    identificationTypeId <= 0
+                )
             ) {
                 await removeUploadedCandidateFile(req.file);
 
@@ -147,16 +158,36 @@ export const createPersonnelRequisitionCandidate =
                 });
             }
 
-            if (!identificationNumber) {
+            // La identificación es opcional, pero el tipo y el número van juntos.
+            if (
+                identificationTypeId !== null &&
+                !identificationNumber
+            ) {
                 await removeUploadedCandidateFile(req.file);
 
                 return res.status(400).json({
                     message:
-                        "El número de identificación es obligatorio",
+                        "Si indicas el tipo de identificación, también debes indicar el número",
                 });
             }
 
-            if (identificationNumber.length > 50) {
+            if (
+                identificationTypeId === null &&
+                identificationNumber
+            ) {
+                await removeUploadedCandidateFile(req.file);
+
+                return res.status(400).json({
+                    message:
+                        "Si indicas el número de identificación, también debes indicar el tipo",
+                });
+            }
+
+            // Estas validaciones solo aplican cuando se envía el número.
+            if (
+                identificationNumber &&
+                identificationNumber.length > 50
+            ) {
                 await removeUploadedCandidateFile(req.file);
 
                 return res.status(400).json({
@@ -166,6 +197,7 @@ export const createPersonnelRequisitionCandidate =
             }
 
             if (
+                identificationNumber &&
                 !containsOnlyNumbers(
                     identificationNumber
                 )
@@ -200,8 +232,8 @@ export const createPersonnelRequisitionCandidate =
                         requisitionId,
 
                         identificationTypeId,
-                        identificationNumber,
-
+                        identificationNumber:
+                            identificationNumber || null,
                         name,
                         observation: observation || null,
 
@@ -747,15 +779,21 @@ export const updatePersonnelRequisitionCandidate =
                 });
             }
 
+                       // undefined = no se envió (no se modifica).
+            // null = se envió vacío (se quita la identificación).
             const identificationTypeId =
                 hasIdentificationTypeId
-                    ? Number(body.identificationTypeId)
+                    ? String(body.identificationTypeId ?? "").trim() !== ""
+                        ? Number(body.identificationTypeId)
+                        : null
                     : undefined;
 
             const identificationNumber =
-                hasIdentificationNumber &&
-                    typeof body.identificationNumber === "string"
-                    ? body.identificationNumber.trim()
+                hasIdentificationNumber
+                    ? typeof body.identificationNumber === "string" &&
+                        body.identificationNumber.trim() !== ""
+                        ? body.identificationNumber.trim()
+                        : null
                     : undefined;
 
             const name =
@@ -770,10 +808,10 @@ export const updatePersonnelRequisitionCandidate =
                     ? body.observation.trim()
                     : "";
 
+                       // Si se envía un tipo con valor, debe ser un id válido.
             if (
-                hasIdentificationTypeId &&
+                typeof identificationTypeId === "number" &&
                 (
-                    identificationTypeId === undefined ||
                     !Number.isInteger(identificationTypeId) ||
                     identificationTypeId <= 0
                 )
@@ -786,17 +824,9 @@ export const updatePersonnelRequisitionCandidate =
                 });
             }
 
-            if (
-                hasIdentificationNumber &&
-                !identificationNumber
-            ) {
-                await removeUploadedCandidateFile(req.file);
-
-                return res.status(400).json({
-                    message:
-                        "El número de identificación es obligatorio",
-                });
-            }
+                        // El número ya no es obligatorio: enviarlo vacío quita la identificación.
+            // La regla de que tipo y número van juntos se valida en el servicio,
+            // porque necesita los datos actuales del candidato.
 
             if (
                 identificationNumber &&

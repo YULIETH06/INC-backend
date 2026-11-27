@@ -713,8 +713,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
 
         const allowedResults:
             PersonnelCandidateCompetencyResult[] = [
-                "Destacada",
-                "Por destacar",
+                "Detectada",
+                "Por desarrollar",
             ];
 
         const normalizedCompetencies:

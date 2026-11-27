@@ -8457,12 +8457,12 @@ Al finalizar completamente la aprobación, el sistema también habilita el cargu
 
 ```txt
 candidateSubmissionStatus: ABIERTA
-candidateSubmissionDeadlineAt: final del segundo día hábil
+candidateSubmissionDeadlineAt: final del décimo día hábil
 candidateSubmissionClosedAt: null
 candidateSubmissionLateReason: null
 ```
 
-El plazo inicial corresponde a **2 días hábiles**, contando de lunes a viernes y sin incluir el día de la aprobación. La fecha límite se fija al final del segundo día hábil.
+El plazo inicial corresponde a **10 días hábiles**, contando de lunes a viernes y sin incluir el día de la aprobación. La fecha límite se fija al final del décimo día hábil. Los festivos no se descuentan: si caen entre lunes y viernes, se cuentan como días hábiles., contando de lunes a viernes y sin incluir el día de la aprobación. La fecha límite se fija al final del segundo día hábil.
 
 Después de habilitar el cargue, el sistema busca un usuario con una asignación activa al cargo:
 
@@ -8936,8 +8936,8 @@ Un usuario que no tenga activo este cargo no puede gestionar candidatos, aunque 
 
 | Campo                | Tipo | Obligatorio | Descripción                                                 |
 | -------------------- | ---- | ----------- | ----------------------------------------------------------- |
-| identificationTypeId | Text | Sí          | Identificador del tipo de identificación activo             |
-| identificationNumber | Text | Sí          | Número de identificación del candidato; solo admite números |
+| identificationTypeId | Text | No          | Identificador del tipo de identificación activo. Obligatorio si se envía `identificationNumber` |
+| identificationNumber | Text | No          | Número de identificación del candidato; solo admite números. Obligatorio si se envía `identificationTypeId` |
 | name                 | Text | Sí          | Nombre completo del candidato; solo admite letras           |
 | observation          | Text | No          | Observación relacionada con el candidato                    |
 | file                 | File | Sí          | Hoja de vida del candidato en PDF, DOC o DOCX               |
@@ -8946,19 +8946,25 @@ Un usuario que no tenga activo este cargo no puede gestionar candidatos, aunque 
 
 ## Validaciones de identificación
 
+La identificación del candidato es **opcional**, porque no todas las hojas de vida la incluyen.
+Si se registra, el tipo y el número deben enviarse **juntos** (los dos o ninguno).
+
 ### Tipo de identificación
 
-* Es obligatorio.
-* Debe corresponder a un registro existente y activo de `IdentificationType`.
+* Es opcional.
+* Si se envía, debe corresponder a un registro existente y activo de `IdentificationType`.
+* Si se envía el tipo sin número, se rechaza la solicitud.
 
 ### Número de identificación
 
-* Es obligatorio.
-* Solo permite números.
-* No puede superar los 50 caracteres.
+* Es opcional.
+* Si se envía, solo permite números y no puede superar los 50 caracteres.
 * Se eliminan los espacios innecesarios al inicio y al final.
+* Si se envía el número sin tipo, se rechaza la solicitud.
 * No puede repetirse la misma combinación de `identificationTypeId` + `identificationNumber` dentro de la misma requisición.
+* Los candidatos sin identificación no se consideran duplicados entre sí (el índice único de MySQL permite varios `NULL`).
 
+## Respuesta si no se envía el tipo de identificación
 ---
 
 ## Validaciones del nombre
@@ -9170,11 +9176,21 @@ Cuando no se envía ningún campo, el sistema controla el cuerpo vacío y devuel
 
 ---
 
-## Respuesta si no se envía el número de identificación
+## Respuesta si se envía el tipo sin el número de identificación
 
 ```json
 {
-  "message": "El número de identificación es obligatorio"
+  "message": "Si indicas el tipo de identificación, también debes indicar el número"
+}
+```
+
+---
+
+## Respuesta si se envía el número sin el tipo de identificación
+
+```json
+{
+  "message": "Si indicas el número de identificación, también debes indicar el tipo"
 }
 ```
 
@@ -9952,7 +9968,7 @@ Cuando el cargue fue reabierto y se cierra nuevamente:
 * `candidateSubmissionStatus` cambia a `CERRADA`.
 * `candidateSubmissionClosedAt` conserva la fecha del primer cierre.
 * `candidateSubmissionDeadlineAt` no cambia.
-* No se vuelve a evaluar el plazo inicial de 2 días hábiles.
+* * No se vuelve a evaluar el plazo inicial de 10 días hábiles.
 * No se solicita una nueva justificación de retraso.
 * Se crea un registro `CIERRE` en `PersonnelCandidateSubmissionHistory`.
 * Genera una nueva fotografía histórica en `PersonnelCandidateSubmissionBatch`.
@@ -10190,7 +10206,7 @@ Al reabrir:
 * `candidateSubmissionStatus` cambia a `ABIERTA`.
 * `candidateSubmissionClosedAt` **conserva la fecha del primer cierre**.
 * `candidateSubmissionDeadlineAt` no cambia.
-* No se genera un nuevo plazo de 2 días hábiles.
+* * No se genera un nuevo plazo de 10 días hábiles.
 * `candidateSubmissionLateReason` conserva el resultado de la presentación inicial.
 * Se crea un registro `REAPERTURA` con motivo, usuario y fecha.
 * Los candidatos que todavía no hayan sido preseleccionados pueden actualizarse o eliminarse.
@@ -10689,6 +10705,10 @@ Se debe enviar al menos uno de los campos.
 
 Cuando `observation` se envía vacía, se almacena como `null`.
 
+Cuando `identificationTypeId` e `identificationNumber` se envían vacíos, se eliminan la identificación del candidato y ambos campos quedan como `null`.
+
+Si un campo de identificación no se envía, conserva su valor actual. Después de aplicar los cambios, el tipo y el número deben quedar juntos: los dos con valor o los dos vacíos.
+
 ---
 
 ## Ejemplo en Postman
@@ -10841,11 +10861,11 @@ form-data
 
 ---
 
-## Respuesta si el número de identificación está vacío
+## Respuesta si el tipo y el número de identificación no quedan juntos
 
 ```json
 {
-  "message": "El número de identificación es obligatorio"
+  "message": "El tipo y el número de identificación deben registrarse juntos"
 }
 ```
 
@@ -12221,15 +12241,15 @@ DPC-TH-0118 — Analista de Talento Humano
   "competencyValidations": [
     {
       "competencyDescriptionId": 1,
-      "result": "Destacada"
+      "result": "Detectada"
     },
     {
       "competencyDescriptionId": 2,
-      "result": "Por destacar"
+      "result": "Por desarrollar"
     },
     {
       "competencyDescriptionId": 3,
-      "result": "Por destacar"
+      "result": "Por desarrollar"
     }
   ],
   "generalConcept": "El candidato cumple con las competencias requeridas para ocupar cargo",
@@ -12261,7 +12281,7 @@ DPC-TH-0118 — Analista de Talento Humano
 | Campo                     | Tipo   | Obligatorio | Descripción                                                          |
 | ------------------------- | ------ | ----------- | -------------------------------------------------------------------- |
 | `competencyDescriptionId` | number | Sí          | Identificador de la competencia configurada en la revisión del cargo |
-| `result`                  | string | Sí          | Resultado de la evaluación: `Destacada` o `Por destacar`             |
+| `result`                  | string | Sí          | Resultado de la evaluación: `Destacada` o `Por desarrollar`             |
 
 ---
 
@@ -12291,7 +12311,7 @@ DPC-TH-0118 — Analista de Talento Humano
 * Deben evaluarse **todas** las competencias activas de la revisión del cargo.
 * Cada competencia debe pertenecer a la revisión utilizada por la requisición.
 * No se permite evaluar una misma competencia más de una vez.
-* El resultado solo puede ser `Destacada` o `Por destacar`.
+* El resultado solo puede ser `Detectada` o `Por desarrollar`.
 
 ### Concepto general
 
@@ -12486,8 +12506,8 @@ GET /api/human-talent/candidate-validations/:candidateId
 {
   "message": "El resultado de la competencia 1 no es válido",
   "allowedResults": [
-    "Destacada",
-    "Por destacar"
+    "Detectada",
+    "Por desarrollar"
   ]
 }
 ```
@@ -12931,7 +12951,7 @@ Pueden consultar el detalle de la validación:
         {
           "id": 1,
           "competencyDescriptionId": 1,
-          "result": "Destacada",
+          "result": "Detectada",
           "competencyDescription": {
             "id": 1,
             "competency": "Comunicación",
@@ -12944,7 +12964,7 @@ Pueden consultar el detalle de la validación:
         {
           "id": 2,
           "competencyDescriptionId": 2,
-          "result": "Por destacar",
+          "result": "Por desarrollar",
           "competencyDescription": {
             "id": 2,
             "competency": "Trabajo en equipo",
@@ -12957,7 +12977,7 @@ Pueden consultar el detalle de la validación:
         {
           "id": 3,
           "competencyDescriptionId": 3,
-          "result": "Por destacar",
+          "result": "Por desarrollar",
           "competencyDescription": {
             "id": 3,
             "competency": "Liderazgo",

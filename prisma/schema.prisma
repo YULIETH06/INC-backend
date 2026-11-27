@@ -582,10 +582,10 @@ model PersonnelCandidateSubmissionBatchItem {
 
   candidateName String @db.VarChar(150)
 
-  identificationTypeCode String @db.VarChar(20)
+    // Opcionales: copia de la identificación del candidato al cerrar el cargue.
+  identificationTypeCode String? @db.VarChar(20)
 
-  identificationNumber String @db.VarChar(50)
-
+  identificationNumber String? @db.VarChar(50)
   @@unique([submissionBatchId, itemNumber])
   @@index([submissionBatchId])
   @@index([candidateId])
@@ -597,10 +597,12 @@ model PersonnelRequisitionCandidate {
   requisitionId Int
   requisition   PersonnelRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
 
-  identificationTypeId Int
-  identificationType   IdentificationType @relation(fields: [identificationTypeId], references: [id])
+   // Opcionales: no todas las hojas de vida traen la identificación del candidato.
+  // Si se registra, deben venir el tipo y el número juntos (lo valida el backend).
+  identificationTypeId Int?
+  identificationType   IdentificationType? @relation(fields: [identificationTypeId], references: [id], onDelete: Restrict)
 
-  identificationNumber String @db.VarChar(50)
+  identificationNumber String? @db.VarChar(50)
 
   name        String  @db.VarChar(150)
   observation String? @db.VarChar(500)
