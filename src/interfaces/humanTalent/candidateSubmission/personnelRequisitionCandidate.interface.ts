@@ -11,7 +11,6 @@ export interface PersonnelCandidateAuthenticatedUser {
 export interface CreatePersonnelRequisitionCandidateData {
     requisitionId: number;
 
-       // Opcionales: null cuando la hoja de vida no trae la identificación.
     identificationTypeId: number | null;
     identificationNumber: string | null;
     name: string;
@@ -31,7 +30,6 @@ export interface UpdatePersonnelRequisitionCandidateData {
     requisitionId: number;
     candidateId: number;
 
-       // undefined = no se modifica; null = se quita la identificación.
     identificationTypeId?: number | null;
     identificationNumber?: string | null;
 

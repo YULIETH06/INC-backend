@@ -95,7 +95,7 @@ export const createPersonnelRequisitionCandidateService = async (
         );
     }
 
-       // Si se envía el tipo de identificación, debe existir y estar activo.
+    // Si se envía el tipo de identificación, debe existir y estar activo.
     if (data.identificationTypeId !== null) {
         const identificationType =
             await prisma.identificationType.findFirst({
@@ -115,7 +115,7 @@ export const createPersonnelRequisitionCandidateService = async (
         }
     }
 
-        // Solo se puede detectar un candidato repetido cuando tiene identificación.
+    // Solo se puede detectar un candidato repetido cuando tiene identificación.
     if (
         data.identificationTypeId !== null &&
         data.identificationNumber !== null
@@ -1214,7 +1214,7 @@ export const updatePersonnelRequisitionCandidateService =
             fileSize?: number;
         } = {};
 
-               if (data.identificationTypeId !== undefined) {
+        if (data.identificationTypeId !== undefined) {
             // Si se envía un tipo con valor, debe existir y estar activo.
             // Si llega null, se quita el tipo de identificación.
             if (data.identificationTypeId !== null) {
@@ -1248,9 +1248,6 @@ export const updatePersonnelRequisitionCandidateService =
             data.identificationTypeId !== undefined ||
             data.identificationNumber !== undefined
         ) {
-            // Valores con los que quedará el candidato.
-            // Se usa el actual solo cuando el campo no se envió (undefined);
-            // null significa que se quita la identificación.
             const finalIdentificationTypeId =
                 data.identificationTypeId !== undefined
                     ? data.identificationTypeId

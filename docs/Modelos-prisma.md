@@ -600,8 +600,6 @@ El cargue de candidatos se controla por separado del estado general de la requis
 
 Cuando la requisición queda completamente `APROBADA`, el sistema habilita el cargue y calcula `candidateSubmissionDeadlineAt` con un plazo de **10 días hábiles**, contando de lunes a viernes y sin incluir el día de la aprobación. Los festivos no se descuentan.
 
-La fecha límite corresponde al final del décimo día hábil.
-
 La fecha límite corresponde al final del segundo día hábil.
 
 El primer cierre se guarda únicamente en `PersonnelRequisition`:
@@ -894,8 +892,6 @@ Las reglas principales son:
 Esta restricción evita registrar dentro de una misma requisición dos candidatos con la misma combinación de tipo y número de identificación.
 
 El mismo número puede existir con otro tipo de identificación o dentro de otra requisición, porque la restricción incluye los tres campos.
-
-La identificación es opcional porque no todas las hojas de vida la incluyen. Si se registra, el tipo y el número deben ir juntos (lo valida el backend). Los candidatos sin identificación guardan ambos campos en `null`, y como MySQL permite varios `NULL` en un índice único, varios candidatos sin identificación pueden existir en la misma requisición sin considerarse duplicados.
 
 ## Índices
 

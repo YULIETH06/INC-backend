@@ -90,7 +90,7 @@ export const createPersonnelRequisitionCandidate =
                     ? body.observation.trim()
                     : "";
 
-                 // El tipo de identificación es opcional: null cuando no se envía.
+            // El tipo de identificación es opcional: null cuando no se envía.
             const hasIdentificationTypeId =
                 body.identificationTypeId !== undefined &&
                 body.identificationTypeId !== null &&
@@ -142,7 +142,7 @@ export const createPersonnelRequisitionCandidate =
                 });
             }
 
-                      // Si se envía el tipo, debe ser un id válido.
+            // Si se envía el tipo, debe ser un id válido.
             if (
                 identificationTypeId !== null &&
                 (
@@ -779,8 +779,6 @@ export const updatePersonnelRequisitionCandidate =
                 });
             }
 
-                       // undefined = no se envió (no se modifica).
-            // null = se envió vacío (se quita la identificación).
             const identificationTypeId =
                 hasIdentificationTypeId
                     ? String(body.identificationTypeId ?? "").trim() !== ""
@@ -808,7 +806,7 @@ export const updatePersonnelRequisitionCandidate =
                     ? body.observation.trim()
                     : "";
 
-                       // Si se envía un tipo con valor, debe ser un id válido.
+            // Si se envía un tipo con valor, debe ser un id válido.
             if (
                 typeof identificationTypeId === "number" &&
                 (
@@ -823,10 +821,6 @@ export const updatePersonnelRequisitionCandidate =
                         "El tipo de identificación no es válido",
                 });
             }
-
-                        // El número ya no es obligatorio: enviarlo vacío quita la identificación.
-            // La regla de que tipo y número van juntos se valida en el servicio,
-            // porque necesita los datos actuales del candidato.
 
             if (
                 identificationNumber &&

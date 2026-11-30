@@ -1389,7 +1389,7 @@ Código HTTP: `404`.
 
 ---
 
-## Respuesta en caso de error
+## Respuesta en caso de errores
 
 ```json
 {
@@ -8946,8 +8946,8 @@ Un usuario que no tenga activo este cargo no puede gestionar candidatos, aunque 
 
 ## Validaciones de identificación
 
-La identificación del candidato es **opcional**, porque no todas las hojas de vida la incluyen.
-Si se registra, el tipo y el número deben enviarse **juntos** (los dos o ninguno).
+
+Si se registra, el tipo y el número de documento de identidad deben enviarse **juntos** (los dos o ninguno).
 
 ### Tipo de identificación
 
@@ -8958,7 +8958,8 @@ Si se registra, el tipo y el número deben enviarse **juntos** (los dos o ningun
 ### Número de identificación
 
 * Es opcional.
-* Si se envía, solo permite números y no puede superar los 50 caracteres.
+* Si se envía, solo permite números.
+* No puede superar los 50 caracteres.
 * Se eliminan los espacios innecesarios al inicio y al final.
 * Si se envía el número sin tipo, se rechaza la solicitud.
 * No puede repetirse la misma combinación de `identificationTypeId` + `identificationNumber` dentro de la misma requisición.
@@ -10706,8 +10707,6 @@ Se debe enviar al menos uno de los campos.
 Cuando `observation` se envía vacía, se almacena como `null`.
 
 Cuando `identificationTypeId` e `identificationNumber` se envían vacíos, se eliminan la identificación del candidato y ambos campos quedan como `null`.
-
-Si un campo de identificación no se envía, conserva su valor actual. Después de aplicar los cambios, el tipo y el número deben quedar juntos: los dos con valor o los dos vacíos.
 
 ---
 
