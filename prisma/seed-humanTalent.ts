@@ -121,6 +121,26 @@ const positionRequirements = [
 
 /*
 |--------------------------------------------------------------------------
+| TIPOS DE COMPETENCIA
+|--------------------------------------------------------------------------
+|
+| Tipos usados para clasificar las competencias de los perfiles de cargo.
+| Cada tipo configurado debe tener al menos una competencia activa
+| antes de publicar una revisión del perfil.
+|
+*/
+
+const competencyTypes = [
+    {
+        name: "Organizacionales",
+    },
+    {
+        name: "Esenciales",
+    },
+];
+
+/*
+|--------------------------------------------------------------------------
 | CARGOS APROBADORES
 |--------------------------------------------------------------------------
 |
@@ -1190,6 +1210,24 @@ const main = async () => {
             update: {},
             create: {
                 name: requirement.name,
+            },
+        });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | CREAR TIPOS DE COMPETENCIA
+    |--------------------------------------------------------------------------
+    */
+
+    for (const competencyType of competencyTypes) {
+        await prisma.competencyType.upsert({
+            where: {
+                name: competencyType.name,
+            },
+            update: {},
+            create: {
+                name: competencyType.name,
             },
         });
     }

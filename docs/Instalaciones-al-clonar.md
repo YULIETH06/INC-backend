@@ -144,7 +144,36 @@ Crea o actualiza las tablas sin utilizar las migraciones. Es útil para crear la
 
 ---
 
-# 6. Cargar la estructura organizacional de Talento Humano
+# 6. Cargar los catálogos globales
+
+## Comando
+
+```bash
+npx tsx prisma/seed-common.ts
+```
+
+## Descripción
+
+Este comando ejecuta directamente el archivo:
+
+```text
+prisma/seed-common.ts
+```
+
+El archivo carga o actualiza los catálogos globales, que no pertenecen a un solo módulo y pueden ser usados por cualquiera.
+
+Entre los datos cargados se encuentran:
+
+* Ciudades.
+* Tipos de identificación.
+
+Si un registro ya existe, no se duplica: solo se vuelve a marcar como activo.
+
+Este seed debe ejecutarse después de crear o actualizar las tablas de la base de datos.
+
+---
+
+# 7. Cargar la estructura organizacional de Talento Humano
 
 ## Comando
 
@@ -172,6 +201,7 @@ Entre los datos cargados se encuentran:
 * Configuración del flujo de Talento Humano.
 * Cargos responsables de cada departamento.
 * Requisitos fijos de los perfiles de cargo.
+* Tipos de competencia de los perfiles de cargo.
 
 Este seed debe ejecutarse después de crear o actualizar las tablas de la base de datos.
 
@@ -179,7 +209,7 @@ También debe ejecutarse antes del seed de usuarios de prueba, porque los usuari
 
 ---
 
-# 7. Cargar los usuarios de prueba de Talento Humano
+# 8. Cargar los usuarios de prueba de Talento Humano
 
 ## Comando
 
@@ -219,7 +249,7 @@ Si se ejecuta primero el archivo de usuarios, puede aparecer un error indicando 
 
 ---
 
-# 8 Iniciar el servidor
+# 9. Iniciar el servidor
 
 ## Comando
 
