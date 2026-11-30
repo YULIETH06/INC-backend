@@ -11,9 +11,8 @@ export interface PersonnelCandidateAuthenticatedUser {
 export interface CreatePersonnelRequisitionCandidateData {
     requisitionId: number;
 
-    identificationTypeId: number;
-    identificationNumber: string;
-
+    identificationTypeId: number | null;
+    identificationNumber: string | null;
     name: string;
     observation: string | null;
 
@@ -31,8 +30,8 @@ export interface UpdatePersonnelRequisitionCandidateData {
     requisitionId: number;
     candidateId: number;
 
-    identificationTypeId?: number;
-    identificationNumber?: string;
+    identificationTypeId?: number | null;
+    identificationNumber?: string | null;
 
     name?: string;
     observation?: string | null;

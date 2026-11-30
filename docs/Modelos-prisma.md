@@ -598,7 +598,7 @@ El cargue de candidatos se controla por separado del estado general de la requis
 
 ## Regla de presentación inicial
 
-Cuando la requisición queda completamente `APROBADA`, el sistema habilita el cargue y calcula `candidateSubmissionDeadlineAt` con un plazo de **2 días hábiles**, contando de lunes a viernes y sin incluir el día de la aprobación.
+Cuando la requisición queda completamente `APROBADA`, el sistema habilita el cargue y calcula `candidateSubmissionDeadlineAt` con un plazo de **10 días hábiles**, contando de lunes a viernes y sin incluir el día de la aprobación. Los festivos no se descuentan.
 
 La fecha límite corresponde al final del segundo día hábil.
 
@@ -751,8 +751,8 @@ Esto permite mantener la trazabilidad histórica aunque posteriormente el candid
 | candidateId            | Int?                                  | Identificador del candidato actual, si todavía existe       |
 | candidate              | PersonnelRequisitionCandidate?       | Relación opcional con el candidato actual                   |
 | candidateName          | String                                | Nombre del candidato conservado históricamente              |
-| identificationTypeCode | String                                | Código del tipo de identificación conservado históricamente |
-| identificationNumber   | String                                | Número de identificación conservado históricamente          |
+| identificationTypeCode | String?                               | Código del tipo de identificación conservado históricamente. Es `null` si el candidato no tenía identificación |
+| identificationNumber   | String?                               | Número de identificación conservado históricamente. Es `null` si el candidato no tenía identificación          |
 
 ## Conservación histórica
 
@@ -806,9 +806,9 @@ Una vez confirmada, la condición de preseleccionado se conserva permanentemente
 | id                   | Int                                      | Identificador único del candidato                                         |
 | requisitionId        | Int                                      | Identificador de la requisición relacionada                               |
 | requisition          | PersonnelRequisition                     | Relación con la requisición de personal                                   |
-| identificationTypeId | Int                                      | Identificador del tipo de identificación                                  |
-| identificationType   | IdentificationType                       | Relación con el tipo de identificación                                    |
-| identificationNumber | String                                   | Número de identificación del candidato                                    |
+| identificationTypeId | Int?                                     | Identificador del tipo de identificación. Opcional                        |
+| identificationType   | IdentificationType?                      | Relación con el tipo de identificación. Opcional                          |
+| identificationNumber | String?                                  | Número de identificación del candidato. Opcional                          |
 | name                 | String                                   | Nombre completo del candidato                                             |
 | observation          | String?                                  | Observación opcional registrada por Talento Humano                        |
 | originalName         | String                                   | Nombre original de la hoja de vida cargada                                |
@@ -1478,8 +1478,8 @@ La competencia evaluada proviene de `PositionCompetencyDescription`. Por tanto, 
 Los resultados definidos para la evaluación son:
 
 ```txt
-Destacada
-Por destacar
+Detectada
+Por desarrollar
 ```
 
 Las competencias evaluadas pueden pertenecer a:

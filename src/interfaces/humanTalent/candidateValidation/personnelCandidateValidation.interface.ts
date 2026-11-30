@@ -61,8 +61,8 @@ export interface PersonnelCandidatePsychotechnicalTestData {
 
 // Resultado permitido para una competencia evaluada - Fase 5.
 export type PersonnelCandidateCompetencyResult =
-    | "Destacada"
-    | "Por destacar";
+    | "Detectada"
+    | "Por desarrollar";
 
 // Datos de una competencia individual evaluada - Fase 5.
 export interface PersonnelCandidateCompetencyValidationData {

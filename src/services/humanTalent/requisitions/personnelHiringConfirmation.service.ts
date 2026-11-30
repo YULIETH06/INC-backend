@@ -36,14 +36,15 @@ import {
 // Código del cargo encargado de gestionar candidatos en Talento Humano.
 const HUMAN_TALENT_CANDIDATE_MANAGER_POSITION_CODE = "DPC-TH-0118";
 
-// Calcula la fecha límite de 2 días hábiles para el cargue inicial de candidatos.
+
+// Calcula la fecha límite de 10 días hábiles para el cargue inicial de candidatos.
 const calculateCandidateSubmissionDeadline = (
     approvalDate: Date
 ) => {
     const deadline = new Date(approvalDate);
     let businessDaysAdded = 0;
 
-    while (businessDaysAdded < 2) {
+    while (businessDaysAdded < 10) {
         deadline.setDate(deadline.getDate() + 1);
 
         const dayOfWeek = deadline.getDay();

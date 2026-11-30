@@ -95,41 +95,50 @@ export const createPersonnelRequisitionCandidateService = async (
         );
     }
 
-    const identificationType =
-        await prisma.identificationType.findFirst({
-            where: {
-                id: data.identificationTypeId,
-                isActive: true,
-            },
-            select: {
-                id: true,
-            },
-        });
+    // Si se envía el tipo de identificación, debe existir y estar activo.
+    if (data.identificationTypeId !== null) {
+        const identificationType =
+            await prisma.identificationType.findFirst({
+                where: {
+                    id: data.identificationTypeId,
+                    isActive: true,
+                },
+                select: {
+                    id: true,
+                },
+            });
 
-    if (!identificationType) {
-        throw new Error(
-            "El tipo de identificación no existe o está inactivo"
-        );
+        if (!identificationType) {
+            throw new Error(
+                "El tipo de identificación no existe o está inactivo"
+            );
+        }
     }
 
-    const existingCandidate =
-        await prisma.personnelRequisitionCandidate.findFirst({
-            where: {
-                requisitionId: data.requisitionId,
-                identificationTypeId:
-                    data.identificationTypeId,
-                identificationNumber:
-                    data.identificationNumber,
-            },
-            select: {
-                id: true,
-            },
-        });
+    // Solo se puede detectar un candidato repetido cuando tiene identificación.
+    if (
+        data.identificationTypeId !== null &&
+        data.identificationNumber !== null
+    ) {
+        const existingCandidate =
+            await prisma.personnelRequisitionCandidate.findFirst({
+                where: {
+                    requisitionId: data.requisitionId,
+                    identificationTypeId:
+                        data.identificationTypeId,
+                    identificationNumber:
+                        data.identificationNumber,
+                },
+                select: {
+                    id: true,
+                },
+            });
 
-    if (existingCandidate) {
-        throw new Error(
-            "Ya existe un candidato con esta identificación en la requisición"
-        );
+        if (existingCandidate) {
+            throw new Error(
+                "Ya existe un candidato con esta identificación en la requisición"
+            );
+        }
     }
 
     const candidate = await prisma.$transaction(async (tx) => {
@@ -791,7 +800,7 @@ export const closePersonnelRequisitionCandidatesService = async (
                                     candidate.name,
 
                                 identificationTypeCode:
-                                    candidate.identificationType.code,
+                                    candidate.identificationType?.code ?? null,
 
                                 identificationNumber:
                                     candidate.identificationNumber,
@@ -1194,8 +1203,8 @@ export const updatePersonnelRequisitionCandidateService =
         }
 
         const updateData: {
-            identificationTypeId?: number;
-            identificationNumber?: string;
+            identificationTypeId?: number | null;
+            identificationNumber?: string | null;
             name?: string;
             observation?: string | null;
             originalName?: string;
@@ -1206,27 +1215,30 @@ export const updatePersonnelRequisitionCandidateService =
         } = {};
 
         if (data.identificationTypeId !== undefined) {
-            const identificationType =
-                await prisma.identificationType.findFirst({
-                    where: {
-                        id: data.identificationTypeId,
-                        isActive: true,
-                    },
-                    select: {
-                        id: true,
-                    },
-                });
+            // Si se envía un tipo con valor, debe existir y estar activo.
+            // Si llega null, se quita el tipo de identificación.
+            if (data.identificationTypeId !== null) {
+                const identificationType =
+                    await prisma.identificationType.findFirst({
+                        where: {
+                            id: data.identificationTypeId,
+                            isActive: true,
+                        },
+                        select: {
+                            id: true,
+                        },
+                    });
 
-            if (!identificationType) {
-                throw new Error(
-                    "El tipo de identificación no existe o está inactivo"
-                );
+                if (!identificationType) {
+                    throw new Error(
+                        "El tipo de identificación no existe o está inactivo"
+                    );
+                }
             }
 
             updateData.identificationTypeId =
                 data.identificationTypeId;
         }
-
         if (data.identificationNumber !== undefined) {
             updateData.identificationNumber =
                 data.identificationNumber;
@@ -1237,35 +1249,53 @@ export const updatePersonnelRequisitionCandidateService =
             data.identificationNumber !== undefined
         ) {
             const finalIdentificationTypeId =
-                data.identificationTypeId ??
-                currentCandidate.identificationTypeId;
+                data.identificationTypeId !== undefined
+                    ? data.identificationTypeId
+                    : currentCandidate.identificationTypeId;
 
             const finalIdentificationNumber =
-                data.identificationNumber ??
-                currentCandidate.identificationNumber;
+                data.identificationNumber !== undefined
+                    ? data.identificationNumber
+                    : currentCandidate.identificationNumber;
 
-            const duplicateCandidate =
-                await prisma.personnelRequisitionCandidate.findFirst({
-                    where: {
-                        requisitionId: data.requisitionId,
-                        identificationTypeId:
-                            finalIdentificationTypeId,
-                        identificationNumber:
-                            finalIdentificationNumber,
-
-                        NOT: {
-                            id: currentCandidate.id,
-                        },
-                    },
-                    select: {
-                        id: true,
-                    },
-                });
-
-            if (duplicateCandidate) {
+            // La identificación es opcional, pero el tipo y el número van juntos.
+            if (
+                (finalIdentificationTypeId === null) !==
+                (finalIdentificationNumber === null)
+            ) {
                 throw new Error(
-                    "Ya existe un candidato con esta identificación en la requisición"
+                    "El tipo y el número de identificación deben registrarse juntos"
                 );
+            }
+
+            // Solo se puede detectar un candidato repetido cuando tiene identificación.
+            if (
+                finalIdentificationTypeId !== null &&
+                finalIdentificationNumber !== null
+            ) {
+                const duplicateCandidate =
+                    await prisma.personnelRequisitionCandidate.findFirst({
+                        where: {
+                            requisitionId: data.requisitionId,
+                            identificationTypeId:
+                                finalIdentificationTypeId,
+                            identificationNumber:
+                                finalIdentificationNumber,
+
+                            NOT: {
+                                id: currentCandidate.id,
+                            },
+                        },
+                        select: {
+                            id: true,
+                        },
+                    });
+
+                if (duplicateCandidate) {
+                    throw new Error(
+                        "Ya existe un candidato con esta identificación en la requisición"
+                    );
+                }
             }
         }
 

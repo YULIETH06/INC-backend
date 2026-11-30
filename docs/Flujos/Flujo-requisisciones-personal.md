@@ -120,13 +120,12 @@ Al mismo tiempo, el sistema habilita el cargue y calcula el plazo de la presenta
 
 ```txt
 candidateSubmissionStatus: ABIERTA
-candidateSubmissionDeadlineAt: final del segundo día hábil
+candidateSubmissionDeadlineAt: final del décimo día hábil
 candidateSubmissionClosedAt: null
 candidateSubmissionLateReason: null
 ```
 
-Para este cálculo se consideran días hábiles de lunes a viernes y no se cuenta el día de la aprobación.
-
+Para este cálculo se cuentan 10 días hábiles de lunes a viernes, sin contar el día de la aprobación. Los festivos no se descuentan.
 El sistema busca un usuario con una asignación activa al cargo:
 
 ```txt
@@ -175,7 +174,7 @@ Cada reapertura:
 * cambia `candidateSubmissionStatus` a `ABIERTA`;
 * conserva `candidateSubmissionDeadlineAt`;
 * conserva `candidateSubmissionClosedAt`;
-* no genera un nuevo plazo de 2 días;
+* no genera un nuevo plazo de 10 días hábiles;
 * crea un registro `REAPERTURA` en `PersonnelCandidateSubmissionHistory`.
 
 Cuando el cargue se cierra nuevamente:
