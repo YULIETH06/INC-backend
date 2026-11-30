@@ -2509,9 +2509,15 @@ El usuario que crea la PQR no recibe esta notificación.
 GET /api/pqrs/my
 ```
 
+## Ejemplo
+
+```http
+GET /api/pqrs/my?limit=20&status=CERRADA
+```
+
 ## Descripción
 
-Endpoint privado encargado de obtener las PQR registradas por el usuario autenticado.
+Endpoint privado encargado de obtener las PQR registradas por el usuario autenticado, por bloques y de la más reciente a la más antigua.
 
 ---
 
@@ -2527,6 +2533,24 @@ Endpoint privado encargado de obtener las PQR registradas por el usuario autenti
 ```http
 Authorization: Bearer TOKEN
 ```
+
+---
+
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `limit` | Number | Cantidad de PQR por bloque. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `cursor` | Number | Valor de `nextCursor` de la respuesta anterior. Si no se envía, llega el primer bloque |
+| `search` | String | Texto a buscar en el número de la PQR (`12` o `#PQR-12`), la descripción, el nombre o el correo del usuario. Máximo 100 caracteres |
+| `status` | String | Estado: `PENDIENTE`, `EN_PROCESO` o `CERRADA` |
+| `priority` | String | Prioridad: `BAJA`, `MEDIA`, `ALTA` o `URGENTE` |
+| `caseType` | String | Tipo de caso, por ejemplo `SAP` o `CORREO` |
+| `agent` | String | `WITH_AGENT` (con agente) o `WITHOUT_AGENT` (sin agente) |
+| `dateFrom` | String | Fecha inicial de creación en formato `AAAA-MM-DD`. Incluye todo el día |
+| `dateTo` | String | Fecha final de creación en formato `AAAA-MM-DD`. Incluye todo el día |
+
+Las fechas se interpretan en hora de Colombia (`-05:00`).
 
 ---
 
@@ -2546,9 +2570,47 @@ Authorization: Bearer TOKEN
       "userId": 1,
       "unreadMessagesCount": 2
     }
-  ]
+  ],
+  "total": 45,
+  "hasMore": true,
+  "nextCursor": 21
 }
 ```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de PQR que cumplen los filtros |
+| `hasMore` | `true` si quedan más PQR por cargar |
+| `nextCursor` | Valor que se envía en `cursor` para pedir el siguiente bloque. Es `null` cuando no quedan más |
+
+---
+
+## Respuesta si la paginación no es válida
+
+```json
+{
+  "message": "Los datos de paginación no son válidos"
+}
+```
+
+---
+
+## Respuesta si un filtro no es válido
+
+```json
+{
+  "message": "El estado no es válido"
+}
+```
+
+Mensajes posibles según el filtro:
+
+* `El estado no es válido`
+* `La prioridad no es válida`
+* `El tipo de caso no es válido`
+* `El filtro de agente no es válido`
+* `Las fechas deben tener el formato AAAA-MM-DD`
+* `La fecha inicial no puede ser mayor que la fecha final`
 
 ---
 
@@ -2560,9 +2622,15 @@ Authorization: Bearer TOKEN
 GET /api/pqrs
 ```
 
+## Ejemplo
+
+```http
+GET /api/pqrs?limit=20&agent=WITHOUT_AGENT&dateFrom=2026-11-01&dateTo=2026-11-24
+```
+
 ## Descripción
 
-Endpoint privado encargado de obtener todas las PQR registradas en el sistema.
+Endpoint privado encargado de obtener todas las PQR registradas en el sistema, por bloques y de la más reciente a la más antigua.
 
 Esta ruta está protegida por autenticación JWT y validación de rol, por lo tanto, solo puede ser utilizada por usuarios con rol `ADMIN`.
 
@@ -2582,11 +2650,29 @@ Authorization: Bearer TOKEN_ADMIN
 
 ---
 
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `limit` | Number | Cantidad de PQR por bloque. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `cursor` | Number | Valor de `nextCursor` de la respuesta anterior. Si no se envía, llega el primer bloque |
+| `search` | String | Texto a buscar en el número de la PQR (`12` o `#PQR-12`), la descripción, el nombre o el correo del usuario. Máximo 100 caracteres |
+| `status` | String | Estado: `PENDIENTE`, `EN_PROCESO` o `CERRADA` |
+| `priority` | String | Prioridad: `BAJA`, `MEDIA`, `ALTA` o `URGENTE` |
+| `caseType` | String | Tipo de caso, por ejemplo `SAP` o `CORREO` |
+| `agent` | String | `WITH_AGENT` (con agente) o `WITHOUT_AGENT` (sin agente) |
+| `dateFrom` | String | Fecha inicial de creación en formato `AAAA-MM-DD`. Incluye todo el día |
+| `dateTo` | String | Fecha final de creación en formato `AAAA-MM-DD`. Incluye todo el día |
+
+Las fechas se interpretan en hora de Colombia (`-05:00`).
+
+---
+
 ## Respuesta exitosa
 
 ```json
 {
-  "message": "Todas las PQR obtenidas correctamente",
+  "message": "PQR obtenidas correctamente",
   "pqrs": [
     {
       "id": 1,
@@ -2610,9 +2696,47 @@ Authorization: Bearer TOKEN_ADMIN
         "role": "AGENT"
       }
     }
-  ]
+  ],
+  "total": 45,
+  "hasMore": true,
+  "nextCursor": 21
 }
 ```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de PQR que cumplen los filtros |
+| `hasMore` | `true` si quedan más PQR por cargar |
+| `nextCursor` | Valor que se envía en `cursor` para pedir el siguiente bloque. Es `null` cuando no quedan más |
+
+---
+
+## Respuesta si la paginación no es válida
+
+```json
+{
+  "message": "Los datos de paginación no son válidos"
+}
+```
+
+---
+
+## Respuesta si un filtro no es válido
+
+```json
+{
+  "message": "El estado no es válido"
+}
+```
+
+Mensajes posibles según el filtro:
+
+* `El estado no es válido`
+* `La prioridad no es válida`
+* `El tipo de caso no es válido`
+* `El filtro de agente no es válido`
+* `Las fechas deben tener el formato AAAA-MM-DD`
+* `La fecha inicial no puede ser mayor que la fecha final`
 
 ---
 
@@ -2624,6 +2748,12 @@ Authorization: Bearer TOKEN_ADMIN
 GET /api/pqrs/available
 ```
 
+## Ejemplo
+
+```http
+GET /api/pqrs/available?limit=20&caseType=SAP
+```
+
 ## Descripción
 
 Endpoint privado encargado de obtener las PQR que aún no tienen responsable asignado.
@@ -2632,6 +2762,8 @@ Una PQR disponible debe cumplir con las siguientes condiciones:
 
 * No tener responsable asignado.
 * Tener el campo `assignedToId` en `null`.
+
+Las PQR se devuelven por bloques, de la más reciente a la más antigua.
 
 ---
 
@@ -2647,6 +2779,24 @@ Authorization: Bearer TOKEN_AGENT
 
 * ADMIN
 * AGENT
+
+---
+
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `limit` | Number | Cantidad de PQR por bloque. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `cursor` | Number | Valor de `nextCursor` de la respuesta anterior. Si no se envía, llega el primer bloque |
+| `search` | String | Texto a buscar en el número de la PQR (`12` o `#PQR-12`), la descripción, el nombre o el correo del usuario. Máximo 100 caracteres |
+| `status` | String | Estado: `PENDIENTE`, `EN_PROCESO` o `CERRADA` |
+| `priority` | String | Prioridad: `BAJA`, `MEDIA`, `ALTA` o `URGENTE` |
+| `caseType` | String | Tipo de caso, por ejemplo `SAP` o `CORREO` |
+| `agent` | String | `WITH_AGENT` (con agente) o `WITHOUT_AGENT` (sin agente) |
+| `dateFrom` | String | Fecha inicial de creación en formato `AAAA-MM-DD`. Incluye todo el día |
+| `dateTo` | String | Fecha final de creación en formato `AAAA-MM-DD`. Incluye todo el día |
+
+Las fechas se interpretan en hora de Colombia (`-05:00`).
 
 ---
 
@@ -2672,9 +2822,47 @@ Authorization: Bearer TOKEN_AGENT
         "role": "USER"
       }
     }
-  ]
+  ],
+  "total": 45,
+  "hasMore": true,
+  "nextCursor": 21
 }
 ```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de PQR que cumplen los filtros |
+| `hasMore` | `true` si quedan más PQR por cargar |
+| `nextCursor` | Valor que se envía en `cursor` para pedir el siguiente bloque. Es `null` cuando no quedan más |
+
+---
+
+## Respuesta si la paginación no es válida
+
+```json
+{
+  "message": "Los datos de paginación no son válidos"
+}
+```
+
+---
+
+## Respuesta si un filtro no es válido
+
+```json
+{
+  "message": "El estado no es válido"
+}
+```
+
+Mensajes posibles según el filtro:
+
+* `El estado no es válido`
+* `La prioridad no es válida`
+* `El tipo de caso no es válido`
+* `El filtro de agente no es válido`
+* `Las fechas deben tener el formato AAAA-MM-DD`
+* `La fecha inicial no puede ser mayor que la fecha final`
 
 ---
 
@@ -3089,11 +3277,19 @@ Cuando un ADMIN desasigna una PQR, el sistema notifica al agente que fue retirad
 GET /api/pqrs/assigned/my
 ```
 
+## Ejemplo
+
+```http
+GET /api/pqrs/assigned/my?limit=20&status=EN_PROCESO
+```
+
 ## Descripción
 
 Endpoint privado encargado de obtener las PQR que fueron tomadas o asignadas al usuario autenticado.
 
 Esta ruta permite que un usuario con rol `AGENT` consulte únicamente las PQR que tiene bajo su responsabilidad.
+
+Las PQR se devuelven por bloques, de la más reciente a la más antigua.
 
 ---
 
@@ -3109,6 +3305,24 @@ Authorization: Bearer TOKEN_AGENT
 
 * ADMIN
 * AGENT
+
+---
+
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `limit` | Number | Cantidad de PQR por bloque. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `cursor` | Number | Valor de `nextCursor` de la respuesta anterior. Si no se envía, llega el primer bloque |
+| `search` | String | Texto a buscar en el número de la PQR (`12` o `#PQR-12`), la descripción, el nombre o el correo del usuario. Máximo 100 caracteres |
+| `status` | String | Estado: `PENDIENTE`, `EN_PROCESO` o `CERRADA` |
+| `priority` | String | Prioridad: `BAJA`, `MEDIA`, `ALTA` o `URGENTE` |
+| `caseType` | String | Tipo de caso, por ejemplo `SAP` o `CORREO` |
+| `agent` | String | `WITH_AGENT` (con agente) o `WITHOUT_AGENT` (sin agente) |
+| `dateFrom` | String | Fecha inicial de creación en formato `AAAA-MM-DD`. Incluye todo el día |
+| `dateTo` | String | Fecha final de creación en formato `AAAA-MM-DD`. Incluye todo el día |
+
+Las fechas se interpretan en hora de Colombia (`-05:00`).
 
 ---
 
@@ -3141,7 +3355,173 @@ Authorization: Bearer TOKEN_AGENT
         "role": "AGENT"
       }
     }
-  ]
+  ],
+  "total": 45,
+  "hasMore": true,
+  "nextCursor": 21
+}
+```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de PQR que cumplen los filtros |
+| `hasMore` | `true` si quedan más PQR por cargar |
+| `nextCursor` | Valor que se envía en `cursor` para pedir el siguiente bloque. Es `null` cuando no quedan más |
+
+---
+
+## Respuesta si la paginación no es válida
+
+```json
+{
+  "message": "Los datos de paginación no son válidos"
+}
+```
+
+---
+
+## Respuesta si un filtro no es válido
+
+```json
+{
+  "message": "El estado no es válido"
+}
+```
+
+Mensajes posibles según el filtro:
+
+* `El estado no es válido`
+* `La prioridad no es válida`
+* `El tipo de caso no es válido`
+* `El filtro de agente no es válido`
+* `Las fechas deben tener el formato AAAA-MM-DD`
+* `La fecha inicial no puede ser mayor que la fecha final`
+
+---
+
+# Obtener el resumen de PQR del usuario autenticado
+
+## Endpoint protegido
+
+```http
+GET /api/pqrs/my/summary
+```
+
+## Descripción
+
+Endpoint privado encargado de contar las PQR del usuario autenticado para las tarjetas de resumen de la pantalla "Mis PQR".
+
+No recibe filtros ni body.
+
+---
+
+## Acceso permitido
+
+* USER
+* AGENT
+
+---
+
+## Header requerido
+
+```http
+Authorization: Bearer TOKEN
+```
+
+---
+
+## Respuesta exitosa
+
+```json
+{
+  "message": "Resumen de PQR obtenido correctamente",
+  "summary": {
+    "total": 12,
+    "inProgress": 5,
+    "closed": 7,
+    "pendingRating": 2
+  }
+}
+```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad de PQR creadas por el usuario |
+| `inProgress` | PQR que no están cerradas |
+| `closed` | PQR cerradas |
+| `pendingRating` | PQR cerradas que todavía no tienen calificación |
+
+---
+
+## Respuesta en caso de error
+
+```json
+{
+  "message": "Error al obtener el resumen de las PQR"
+}
+```
+
+---
+
+# Obtener el resumen de PQR del agente autenticado
+
+## Endpoint protegido para ADMIN / AGENT
+
+```http
+GET /api/pqrs/agent/summary
+```
+
+## Descripción
+
+Endpoint privado encargado de contar las PQR para las tarjetas de resumen de la pantalla del agente.
+
+No recibe filtros ni body.
+
+---
+
+## Acceso permitido
+
+* ADMIN
+* AGENT
+
+---
+
+## Header requerido
+
+```http
+Authorization: Bearer TOKEN_AGENT
+```
+
+---
+
+## Respuesta exitosa
+
+```json
+{
+  "message": "Resumen de PQR obtenido correctamente",
+  "summary": {
+    "available": 8,
+    "assigned": 15,
+    "inProgress": 6,
+    "closed": 9
+  }
+}
+```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `available` | PQR sin agente asignado |
+| `assigned` | PQR asignadas al usuario autenticado |
+| `inProgress` | PQR asignadas que no están cerradas |
+| `closed` | PQR asignadas que están cerradas |
+
+---
+
+## Respuesta en caso de error
+
+```json
+{
+  "message": "Error al obtener el resumen de las PQR"
 }
 ```
 
@@ -13299,10 +13679,12 @@ Las fechas se interpretan en hora de Colombia (`-05:00`).
 | GET    | /api/common/cities                                                                                                                          | Obtiene las ciudades activas del sistema                   | Usuario autenticado                                             |
 | GET    | /api/common/identification-types                                                                                                            | Obtiene los tipos de identificación activos                | Usuario autenticado                                             |
 | POST   | /api/pqrs                                                                                                                                   | Crea una nueva PQR                                         | USER / AGENT                                                    |
-| GET    | /api/pqrs/my                                                                                                                                | Obtiene las PQR creadas por el usuario autenticado         | USER / AGENT                                                    |
+| GET    | /api/pqrs/my                                                                                                                                | Obtiene por bloques las PQR del usuario autenticado        | USER / AGENT                                                    |
+| GET    | /api/pqrs/my/summary                                                                                                                        | Cuenta las PQR del usuario para el resumen                 | USER / AGENT                                                    |
 | GET    | /api/pqrs                                                                                                                                   | Obtiene todas las PQR del sistema                          | ADMIN                                                           |
 | GET    | /api/pqrs/available                                                                                                                         | Obtiene las PQR pendientes sin responsable                 | ADMIN / AGENT                                                   |
 | GET    | /api/pqrs/assigned/my                                                                                                                       | Obtiene las PQR asignadas al AGENT autenticado             | ADMIN / AGENT                                                   |
+| GET    | /api/pqrs/agent/summary                                                                                                                     | Cuenta las PQR del agente para el resumen                  | ADMIN / AGENT                                                   |
 | PATCH  | /api/pqrs/:id/take                                                                                                                          | Permite que un AGENT tome una PQR disponible               | ADMIN / AGENT                                                   |
 | PATCH  | /api/pqrs/:id/assign                                                                                                                        | Asigna o reasigna una PQR a un agente específico           | ADMIN                                                           |
 | PATCH  | /api/pqrs/:id/unassign                                                                                                                      | Desasigna una PQR y la deja nuevamente disponible          | ADMIN                                                           |

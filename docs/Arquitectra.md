@@ -65,6 +65,8 @@ src/
 ├── constants/
 │   ├── audit/
 │   │   └── auditLog.constants.ts
+│   ├── common/
+│   │   └── pagination.constants.ts
 │   ├── humanTalent/
 │   │   └── personnelRequisition.constants.ts
 │   └── pqrs/
@@ -266,6 +268,8 @@ src/
 ├── helpers/
 │   ├── audit/
 │   │   └── auditLog.helper.ts
+│   ├── common/
+│   │   └── pagination.helper.ts
 │   ├── humanTalent/
 │   │   ├── candidateSubmission/
 │   │   │   └── personnelCandidateManager.helper.ts

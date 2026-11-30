@@ -11,6 +11,8 @@ import {
   ratePqrController,
   assignPqrController,
   unassignPqrController,
+  getMyPqrsSummaryController,
+  getAgentPqrsSummaryController,
 } from "../../controllers/pqrs/pqr.controller.js";
 import {
   authMiddleware,
@@ -33,6 +35,22 @@ router.get(
   authMiddleware,
   roleMiddleware(["USER", "AGENT"]),
   getMyPqrs);
+
+// Totales de las PQR del usuario para las tarjetas de resumen.
+router.get(
+  "/my/summary",
+  authMiddleware,
+  roleMiddleware(["USER", "AGENT"]),
+  getMyPqrsSummaryController
+);
+
+// Totales de las PQR del agente para las tarjetas de resumen.
+router.get(
+  "/agent/summary",
+  authMiddleware,
+  roleMiddleware(["ADMIN", "AGENT"]),
+  getAgentPqrsSummaryController
+);
 
 router.get(
   "/",

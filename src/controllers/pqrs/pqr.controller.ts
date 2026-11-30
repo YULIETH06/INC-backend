@@ -10,6 +10,8 @@ import {
   updatePqrStatusService,
   getAvailablePqrsService,
   getMyAssignedPqrsService,
+  getMyPqrsSummaryService,
+  getAgentPqrsSummaryService,
   takePqrService,
   getPqrWithAssignedService,
   updatePqrPriorityService,
@@ -21,6 +23,100 @@ import {
 import type { AuthRequest } from "../../interfaces/auth/auth.interface.js";
 
 import { getAuditActor } from "../../helpers/audit/auditLog.helper.js";
+
+import type {
+  PqrListFilters,
+} from "../../interfaces/pqrs/pqr.interface.js";
+
+import {
+  getQueryText,
+  parseCursorPagination,
+  validateDateRange,
+} from "../../helpers/common/pagination.helper.js";
+
+import type {
+  CursorPagination,
+} from "../../helpers/common/pagination.helper.js";
+
+// Valores permitidos para los filtros de PQR.
+const validPqrStatuses: string[] = Object.values(PqrStatus);
+const validPqrPriorities: string[] = Object.values(PqrPriority);
+const validPqrCaseTypes: string[] = Object.values(PqrCaseType);
+const validAgentFilters = ["WITH_AGENT", "WITHOUT_AGENT"];
+
+// Lee y valida los filtros y la paginación de los listados de PQR.
+// Devuelve un mensaje de error si algún dato no es válido.
+const parsePqrListQuery = (
+  query: AuthRequest["query"]
+):
+  | {
+    filters: PqrListFilters;
+    pagination: CursorPagination;
+  }
+  | {
+    error: string;
+  } => {
+  const pagination = parseCursorPagination(query);
+
+  if (!pagination) {
+    return {
+      error: "Los datos de paginación no son válidos",
+    };
+  }
+
+  const search = getQueryText(query.search);
+  const status = getQueryText(query.status);
+  const priority = getQueryText(query.priority);
+  const caseType = getQueryText(query.caseType);
+  const agent = getQueryText(query.agent);
+  const dateFrom = getQueryText(query.dateFrom);
+  const dateTo = getQueryText(query.dateTo);
+
+  if (status && !validPqrStatuses.includes(status)) {
+    return {
+      error: "El estado no es válido",
+    };
+  }
+
+  if (priority && !validPqrPriorities.includes(priority)) {
+    return {
+      error: "La prioridad no es válida",
+    };
+  }
+
+  if (caseType && !validPqrCaseTypes.includes(caseType)) {
+    return {
+      error: "El tipo de caso no es válido",
+    };
+  }
+
+  if (agent && !validAgentFilters.includes(agent)) {
+    return {
+      error: "El filtro de agente no es válido",
+    };
+  }
+
+  const dateError = validateDateRange(dateFrom, dateTo);
+
+  if (dateError) {
+    return {
+      error: dateError,
+    };
+  }
+
+  return {
+    filters: {
+      search: search?.slice(0, 100),
+      status: status as PqrStatus | undefined,
+      priority: priority as PqrPriority | undefined,
+      caseType: caseType as PqrCaseType | undefined,
+      agent: agent as "WITH_AGENT" | "WITHOUT_AGENT" | undefined,
+      dateFrom,
+      dateTo,
+    },
+    pagination,
+  };
+};
 
 export const createPqr = async (
   req: AuthRequest,
@@ -101,11 +197,23 @@ export const getMyPqrs = async (
       });
     }
 
-    const pqrs = await getMyPqrsService(req.user.id);
+    const parsed = parsePqrListQuery(req.query);
+
+    if ("error" in parsed) {
+      return res.status(400).json({
+        message: parsed.error,
+      });
+    }
+
+    const result = await getMyPqrsService(
+      req.user.id,
+      parsed.filters,
+      parsed.pagination
+    );
 
     return res.json({
       message: "PQR obtenidas correctamente",
-      pqrs,
+      ...result,
     });
   } catch (error) {
     return res.status(500).json({
@@ -117,21 +225,34 @@ export const getMyPqrs = async (
 
 // Admin
 
+// Consulta las PQR para el ADMIN, por bloques y con filtros.
 export const getAllPqrs = async (
   req: AuthRequest,
   res: Response
 ) => {
   try {
-    const pqrs = await getAllPqrsService();
+    const parsed = parsePqrListQuery(req.query);
+
+    if ("error" in parsed) {
+      return res.status(400).json({
+        message: parsed.error,
+      });
+    }
+
+    const result = await getAllPqrsService(
+      parsed.filters,
+      parsed.pagination
+    );
 
     return res.json({
-      message: "Todas las PQR obtenidas correctamente",
-      pqrs,
+      message: "PQR obtenidas correctamente",
+      ...result,
     });
   } catch (error) {
+    console.error(error);
+
     return res.status(500).json({
-      message: "Error al obtener todas las PQR",
-      error,
+      message: "Error al obtener las PQR",
     });
   }
 };
@@ -203,11 +324,22 @@ export const getAvailablePqrsController = async (
   res: Response
 ) => {
   try {
-    const pqrs = await getAvailablePqrsService();
+    const parsed = parsePqrListQuery(req.query);
+
+    if ("error" in parsed) {
+      return res.status(400).json({
+        message: parsed.error,
+      });
+    }
+
+    const result = await getAvailablePqrsService(
+      parsed.filters,
+      parsed.pagination
+    );
 
     return res.status(200).json({
       message: "PQR disponibles obtenidas correctamente",
-      pqrs,
+      ...result,
     });
   } catch (error) {
     return res.status(500).json({
@@ -381,15 +513,81 @@ export const getMyAssignedPqrsController = async (
       });
     }
 
-    const pqrs = await getMyAssignedPqrsService(agentId);
+    const parsed = parsePqrListQuery(req.query);
+
+    if ("error" in parsed) {
+      return res.status(400).json({
+        message: parsed.error,
+      });
+    }
+
+    const result = await getMyAssignedPqrsService(
+      agentId,
+      parsed.filters,
+      parsed.pagination
+    );
 
     return res.status(200).json({
       message: "PQR asignadas obtenidas correctamente",
-      pqrs,
+      ...result,
     });
   } catch (error) {
     return res.status(500).json({
       message: "Error al obtener las PQR asignadas",
+    });
+  }
+};
+
+// Devuelve los totales de las PQR del usuario para las tarjetas de resumen.
+export const getMyPqrsSummaryController = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        message: "Usuario no autenticado",
+      });
+    }
+
+    const summary = await getMyPqrsSummaryService(req.user.id);
+
+    return res.json({
+      message: "Resumen de PQR obtenido correctamente",
+      summary,
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Error al obtener el resumen de las PQR",
+    });
+  }
+};
+
+// Devuelve los totales de las PQR del agente para las tarjetas de resumen.
+export const getAgentPqrsSummaryController = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        message: "Usuario no autenticado",
+      });
+    }
+
+    const summary = await getAgentPqrsSummaryService(req.user.id);
+
+    return res.json({
+      message: "Resumen de PQR obtenido correctamente",
+      summary,
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Error al obtener el resumen de las PQR",
     });
   }
 };

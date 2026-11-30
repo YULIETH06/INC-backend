@@ -1,6 +1,11 @@
 import prisma from "../../config/client.js";
-import type { CreatePqrData, RatePqrData } from "../../interfaces/pqrs/pqr.interface.js";
+import type {
+  CreatePqrData,
+  PqrListFilters,
+  RatePqrData,
+} from "../../interfaces/pqrs/pqr.interface.js";
 import { PqrPriority, PqrStatus, Role } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { buildPqrAttachmentData } from "./pqrAttachment.service.js";
 import {
   notifyAdminsAndAgentsAboutNewPqrService,
@@ -30,6 +35,15 @@ import {
   PQR_PRIORITY_LABELS,
   PQR_STATUS_LABELS,
 } from "../../constants/pqrs/pqr.constants.js";
+
+import {
+  buildCursorPage,
+  buildDateRangeFilter,
+} from "../../helpers/common/pagination.helper.js";
+
+import type {
+  CursorPagination,
+} from "../../helpers/common/pagination.helper.js";
 
 // Cuenta los mensajes no revisados de una PQR para un usuario específico.
 const getUnreadMessagesCount = async (
@@ -75,6 +89,184 @@ const addUnreadMessagesCountToPqrs = async <T extends { id: number }>(
   );
 
   return pqrsWithUnreadCount;
+};
+
+// Datos de la PQR que se devuelven en los listados.
+const pqrListInclude = {
+  user: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+    },
+  },
+  assignedTo: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+    },
+  },
+} satisfies Prisma.PQRInclude;
+
+// Arma el filtro de búsqueda por número de PQR, descripción o usuario.
+// Acepta el número solo o con el formato "PQR-12" o "#PQR-12".
+const buildPqrSearchFilter = (
+  search: string
+): Prisma.PQRWhereInput => {
+  const cleanSearch = search.trim();
+
+  const pqrIdText = cleanSearch
+    .toLowerCase()
+    .replace(/^#?pqr-/, "");
+
+  const pqrId = /^\d+$/.test(pqrIdText)
+    ? Number(pqrIdText)
+    : null;
+
+  return {
+    OR: [
+      ...(pqrId !== null
+        ? [
+          {
+            id: pqrId,
+          },
+        ]
+        : []),
+      {
+        description: {
+          contains: cleanSearch,
+        },
+      },
+      {
+        user: {
+          name: {
+            contains: cleanSearch,
+          },
+        },
+      },
+      {
+        user: {
+          email: {
+            contains: cleanSearch,
+          },
+        },
+      },
+    ],
+  };
+};
+
+// Convierte los filtros del listado en el filtro de Prisma.
+const buildPqrFiltersWhere = (
+  filters: PqrListFilters
+): Prisma.PQRWhereInput => {
+  const where: Prisma.PQRWhereInput = {
+    ...(filters.status && {
+      status: filters.status,
+    }),
+    ...(filters.priority && {
+      priority: filters.priority,
+    }),
+    ...(filters.caseType && {
+      caseType: filters.caseType,
+    }),
+    ...(filters.agent === "WITH_AGENT" && {
+      assignedToId: {
+        not: null,
+      },
+    }),
+    ...(filters.agent === "WITHOUT_AGENT" && {
+      assignedToId: null,
+    }),
+  };
+
+  const createdAtFilter = buildDateRangeFilter(
+    filters.dateFrom,
+    filters.dateTo
+  );
+
+  if (createdAtFilter) {
+    where.createdAt = createdAtFilter;
+  }
+
+  if (filters.search) {
+    where.AND = [
+      buildPqrSearchFilter(filters.search),
+    ];
+  }
+
+  return where;
+};
+
+// Consulta un bloque de PQR.
+// baseWhere define qué PQR puede ver cada quien; los filtros y el cursor se agregan encima.
+// Si llega unreadForUserId, agrega a cada PQR la cantidad de mensajes sin leer de ese usuario.
+const getPqrPage = async ({
+  baseWhere,
+  filters,
+  pagination,
+  unreadForUserId,
+}: {
+  baseWhere: Prisma.PQRWhereInput;
+  filters: PqrListFilters;
+  pagination: CursorPagination;
+  unreadForUserId?: number;
+}) => {
+  const where: Prisma.PQRWhereInput = {
+    AND: [
+      baseWhere,
+      buildPqrFiltersWhere(filters),
+    ],
+  };
+
+  const [pqrs, total] = await Promise.all([
+    prisma.pQR.findMany({
+      where: {
+        AND: [
+          where,
+
+          // Solo las PQR más antiguas que la última que ya tiene el frontend.
+          pagination.cursor
+            ? {
+              id: {
+                lt: pagination.cursor,
+              },
+            }
+            : {},
+        ],
+      },
+      orderBy: {
+        id: "desc",
+      },
+      take: pagination.limit + 1,
+      include: pqrListInclude,
+    }),
+    prisma.pQR.count({
+      where,
+    }),
+  ]);
+
+  const page = buildCursorPage(
+    pqrs,
+    pagination.limit
+  );
+
+  const pagePqrs =
+    unreadForUserId !== undefined
+      ? await addUnreadMessagesCountToPqrs(
+        page.items,
+        unreadForUserId
+      )
+      : page.items;
+
+  return {
+    pqrs: pagePqrs,
+    total,
+    hasMore: page.hasMore,
+    nextCursor: page.nextCursor,
+  };
 };
 
 // Crea una nueva PQR asociada al usuario autenticado
@@ -147,17 +339,20 @@ export const createPqrService = async (
   return pqr;
 };
 
-export const getMyPqrsService = async (userId: number) => {
-  const pqrs = await prisma.pQR.findMany({
-    where: {
+// Consulta las PQR creadas por el usuario, por bloques y con filtros.
+export const getMyPqrsService = async (
+  userId: number,
+  filters: PqrListFilters,
+  pagination: CursorPagination
+) => {
+  return getPqrPage({
+    baseWhere: {
       userId,
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    filters,
+    pagination,
+    unreadForUserId: userId,
   });
-
-  return addUnreadMessagesCountToPqrs(pqrs, userId);
 };
 
 export const getPqrByIdService = async (id: number) => {
@@ -170,32 +365,16 @@ export const getPqrByIdService = async (id: number) => {
   return pqr;
 };
 
-export const getAllPqrsService = async () => {
-  const pqrs = await prisma.pQR.findMany({
-    orderBy: {
-      createdAt: "desc",
-    },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-        },
-      },
-      assignedTo: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-        },
-      },
-    },
+// Consulta las PQR para el ADMIN, por bloques y con filtros.
+export const getAllPqrsService = async (
+  filters: PqrListFilters,
+  pagination: CursorPagination
+) => {
+  return getPqrPage({
+    baseWhere: {},
+    filters,
+    pagination,
   });
-
-  return pqrs;
 };
 
 // Cambia el estado de una PQR
@@ -250,28 +429,18 @@ export const updatePqrStatusService = async (
   return pqr;
 };
 
-// Obtiene las PQR que todavía no tienen responsable asignado
-export const getAvailablePqrsService = async () => {
-  const pqrs = await prisma.pQR.findMany({
-    where: {
+// Consulta las PQR sin agente asignado, por bloques y con filtros.
+export const getAvailablePqrsService = async (
+  filters: PqrListFilters,
+  pagination: CursorPagination
+) => {
+  return getPqrPage({
+    baseWhere: {
       assignedToId: null,
     },
-    orderBy: {
-      createdAt: "desc",
-    },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-        },
-      },
-    },
+    filters,
+    pagination,
   });
-
-  return pqrs;
 };
 
 // Permite que un AGENT tome una PQR sin cambiar su estado
@@ -552,36 +721,81 @@ export const unassignPqrService = async (
   return pqr;
 };
 
-// Obtiene las PQR asignadas al AGENT autenticado
-export const getMyAssignedPqrsService = async (agentId: number) => {
-  const pqrs = await prisma.pQR.findMany({
-    where: {
+// Consulta las PQR asignadas al agente, por bloques y con filtros.
+export const getMyAssignedPqrsService = async (
+  agentId: number,
+  filters: PqrListFilters,
+  pagination: CursorPagination
+) => {
+  return getPqrPage({
+    baseWhere: {
       assignedToId: agentId,
     },
-    orderBy: {
-      updatedAt: "desc",
-    },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-        },
-      },
-      assignedTo: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-        },
-      },
-    },
+    filters,
+    pagination,
+    unreadForUserId: agentId,
   });
+};
 
-  return addUnreadMessagesCountToPqrs(pqrs, agentId);
+// Cuenta las PQR del usuario para las tarjetas de resumen.
+// Se cuenta en la base de datos porque la lista se carga por bloques.
+export const getMyPqrsSummaryService = async (userId: number) => {
+  const [total, closed, pendingRating] = await Promise.all([
+    prisma.pQR.count({
+      where: {
+        userId,
+      },
+    }),
+    prisma.pQR.count({
+      where: {
+        userId,
+        status: PqrStatus.CERRADA,
+      },
+    }),
+    prisma.pQR.count({
+      where: {
+        userId,
+        status: PqrStatus.CERRADA,
+        rating: null,
+      },
+    }),
+  ]);
+
+  return {
+    total,
+    inProgress: total - closed,
+    closed,
+    pendingRating,
+  };
+};
+
+// Cuenta las PQR del agente para las tarjetas de resumen.
+export const getAgentPqrsSummaryService = async (agentId: number) => {
+  const [available, assigned, closed] = await Promise.all([
+    prisma.pQR.count({
+      where: {
+        assignedToId: null,
+      },
+    }),
+    prisma.pQR.count({
+      where: {
+        assignedToId: agentId,
+      },
+    }),
+    prisma.pQR.count({
+      where: {
+        assignedToId: agentId,
+        status: PqrStatus.CERRADA,
+      },
+    }),
+  ]);
+
+  return {
+    available,
+    assigned,
+    inProgress: assigned - closed,
+    closed,
+  };
 };
 
 // Consulta una PQR por id incluyendo su responsable
