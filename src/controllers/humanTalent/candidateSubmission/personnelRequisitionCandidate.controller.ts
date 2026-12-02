@@ -1,6 +1,3 @@
-import fs from "fs/promises";
-import path from "path";
-
 import type { Response } from "express";
 
 import type { AuthRequest } from "../../../interfaces/auth/auth.interface.js";
@@ -22,32 +19,11 @@ import {
     containsOnlyLetters,
 } from "../../../utils/validators.js";
 
-// Elimina del servidor un archivo que no pudo registrarse en la base de datos.
-const removeUploadedCandidateFile = async (
-    file?: Express.Multer.File
-) => {
-    if (!file?.path) {
-        return;
-    }
-
-    try {
-        await fs.unlink(file.path);
-    } catch (error) {
-        // No interrumpe la respuesta si el archivo ya no existe.
-        if (
-            !(
-                error instanceof Error &&
-                "code" in error &&
-                error.code === "ENOENT"
-            )
-        ) {
-            console.error(
-                "No se pudo eliminar la hoja de vida:",
-                error
-            );
-        }
-    }
-};
+import {
+    getUploadFilePath,
+    removeFile,
+    removeUploadedFile,
+} from "../../../helpers/common/file.helper.js";
 
 // Registra un candidato y su hoja de vida.
 export const createPersonnelRequisitionCandidate =
@@ -57,7 +33,7 @@ export const createPersonnelRequisitionCandidate =
     ) => {
         try {
             if (!req.user) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(401).json({
                     message: "Usuario no autenticado",
@@ -70,7 +46,7 @@ export const createPersonnelRequisitionCandidate =
                 !requisitionId ||
                 Number.isNaN(requisitionId)
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -107,7 +83,7 @@ export const createPersonnelRequisitionCandidate =
                     : "";
 
             if (!name) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -116,7 +92,7 @@ export const createPersonnelRequisitionCandidate =
             }
 
             if (name.length < 3) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -125,7 +101,7 @@ export const createPersonnelRequisitionCandidate =
             }
 
             if (name.length > 150) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -134,7 +110,7 @@ export const createPersonnelRequisitionCandidate =
             }
 
             if (!containsOnlyLetters(name)) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -150,7 +126,7 @@ export const createPersonnelRequisitionCandidate =
                     identificationTypeId <= 0
                 )
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -163,7 +139,7 @@ export const createPersonnelRequisitionCandidate =
                 identificationTypeId !== null &&
                 !identificationNumber
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -175,7 +151,7 @@ export const createPersonnelRequisitionCandidate =
                 identificationTypeId === null &&
                 identificationNumber
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -188,7 +164,7 @@ export const createPersonnelRequisitionCandidate =
                 identificationNumber &&
                 identificationNumber.length > 50
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -202,7 +178,7 @@ export const createPersonnelRequisitionCandidate =
                     identificationNumber
                 )
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -211,7 +187,7 @@ export const createPersonnelRequisitionCandidate =
             }
 
             if (observation.length > 500) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -255,7 +231,7 @@ export const createPersonnelRequisitionCandidate =
                 candidate,
             });
         } catch (error) {
-            await removeUploadedCandidateFile(req.file);
+            await removeUploadedFile(req.file);
 
             return res.status(400).json({
                 message:
@@ -600,36 +576,6 @@ export const preselectPersonnelRequisitionCandidates =
         }
     };
 
-// Elimina del servidor la hoja de vida de un candidato registrado.
-const removeStoredCandidateFile = async (
-    fileName: string
-) => {
-    const filePath = path.join(
-        process.cwd(),
-        "uploads",
-        "human-talent",
-        "candidates",
-        fileName
-    );
-
-    try {
-        await fs.unlink(filePath);
-    } catch (error) {
-        if (
-            !(
-                error instanceof Error &&
-                "code" in error &&
-                error.code === "ENOENT"
-            )
-        ) {
-            console.error(
-                "No se pudo eliminar la hoja de vida del candidato:",
-                error
-            );
-        }
-    }
-};
-
 // Elimina un candidato y su hoja de vida de una requisición.
 export const deletePersonnelRequisitionCandidate =
     async (
@@ -675,8 +621,12 @@ export const deletePersonnelRequisitionCandidate =
                     req.user
                 );
 
-            await removeStoredCandidateFile(
-                candidate.fileName
+            await removeFile(
+                getUploadFilePath(
+                    "human-talent",
+                    "candidates",
+                    candidate.fileName
+                )
             );
 
             return res.status(200).json({
@@ -702,7 +652,7 @@ export const updatePersonnelRequisitionCandidate =
     ) => {
         try {
             if (!req.user) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(401).json({
                     message: "Usuario no autenticado",
@@ -718,7 +668,7 @@ export const updatePersonnelRequisitionCandidate =
                 !Number.isInteger(requisitionId) ||
                 requisitionId <= 0
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -730,7 +680,7 @@ export const updatePersonnelRequisitionCandidate =
                 !Number.isInteger(candidateId) ||
                 candidateId <= 0
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -814,7 +764,7 @@ export const updatePersonnelRequisitionCandidate =
                     identificationTypeId <= 0
                 )
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -826,7 +776,7 @@ export const updatePersonnelRequisitionCandidate =
                 identificationNumber &&
                 identificationNumber.length > 50
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -840,7 +790,7 @@ export const updatePersonnelRequisitionCandidate =
                     identificationNumber
                 )
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -849,7 +799,7 @@ export const updatePersonnelRequisitionCandidate =
             }
 
             if (hasName && !name) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -861,7 +811,7 @@ export const updatePersonnelRequisitionCandidate =
                 hasName &&
                 name.length < 3
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -873,7 +823,7 @@ export const updatePersonnelRequisitionCandidate =
                 hasName &&
                 name.length > 150
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -885,7 +835,7 @@ export const updatePersonnelRequisitionCandidate =
                 hasName &&
                 !containsOnlyLetters(name)
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -897,7 +847,7 @@ export const updatePersonnelRequisitionCandidate =
                 hasObservation &&
                 observation.length > 500
             ) {
-                await removeUploadedCandidateFile(req.file);
+                await removeUploadedFile(req.file);
 
                 return res.status(400).json({
                     message:
@@ -954,8 +904,12 @@ export const updatePersonnelRequisitionCandidate =
                 );
 
             if (result.previousFileName) {
-                await removeStoredCandidateFile(
-                    result.previousFileName
+                await removeFile(
+                    getUploadFilePath(
+                        "human-talent",
+                        "candidates",
+                        result.previousFileName
+                    )
                 );
             }
 
@@ -965,7 +919,7 @@ export const updatePersonnelRequisitionCandidate =
                 candidate: result.candidate,
             });
         } catch (error) {
-            await removeUploadedCandidateFile(req.file);
+            await removeUploadedFile(req.file);
 
             return res.status(400).json({
                 message:

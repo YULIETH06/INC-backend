@@ -1,5 +1,3 @@
-import fs from "fs/promises";
-
 import type { Response } from "express";
 import {
     CandidateApplicationConcept,
@@ -25,30 +23,9 @@ import {
     updatePersonnelCandidatePositionValidationService,
 } from "../../../services/humanTalent/candidateValidation/index.js";
 
-const removeUploadedTechnicalExamFile = async (
-    file?: Express.Multer.File
-) => {
-    if (!file?.path) {
-        return;
-    }
-
-    try {
-        await fs.unlink(file.path);
-    } catch (error) {
-        if (
-            !(
-                error instanceof Error &&
-                "code" in error &&
-                error.code === "ENOENT"
-            )
-        ) {
-            console.error(
-                "No se pudo eliminar la evidencia del examen técnico:",
-                error
-            );
-        }
-    }
-};
+import {
+    removeUploadedFile,
+} from "../../../helpers/common/file.helper.js";
 
 // Inicia la validación de cargo y postulante.
 export const createPersonnelCandidateValidation = async (
@@ -340,7 +317,7 @@ export const savePersonnelCandidateTechnicalEvaluation = async (
         const { candidateId } = req.params;
 
         if (!req.user) {
-            await removeUploadedTechnicalExamFile(req.file);
+            await removeUploadedFile(req.file);
 
             return res.status(401).json({
                 message: "Usuario no autenticado",
@@ -351,7 +328,7 @@ export const savePersonnelCandidateTechnicalEvaluation = async (
             Number.isNaN(Number(candidateId)) ||
             Number(candidateId) <= 0
         ) {
-            await removeUploadedTechnicalExamFile(req.file);
+            await removeUploadedFile(req.file);
 
             return res.status(400).json({
                 message: "El candidato no es válido",
@@ -375,7 +352,7 @@ export const savePersonnelCandidateTechnicalEvaluation = async (
             String(rawExamScore).trim() !== "";
 
         if (req.file && !hasExamScore) {
-            await removeUploadedTechnicalExamFile(req.file);
+            await removeUploadedFile(req.file);
 
             return res.status(400).json({
                 message:
@@ -384,7 +361,7 @@ export const savePersonnelCandidateTechnicalEvaluation = async (
         }
 
         if (!hasInterviewScore && !hasExamScore) {
-            await removeUploadedTechnicalExamFile(req.file);
+            await removeUploadedFile(req.file);
 
             return res.status(400).json({
                 message:
@@ -410,7 +387,7 @@ export const savePersonnelCandidateTechnicalEvaluation = async (
                 interviewScore > 5
             )
         ) {
-            await removeUploadedTechnicalExamFile(req.file);
+            await removeUploadedFile(req.file);
 
             return res.status(400).json({
                 message:
@@ -422,7 +399,7 @@ export const savePersonnelCandidateTechnicalEvaluation = async (
             interviewScore !== undefined &&
             Number(interviewScore.toFixed(1)) !== interviewScore
         ) {
-            await removeUploadedTechnicalExamFile(req.file);
+            await removeUploadedFile(req.file);
 
             return res.status(400).json({
                 message:
@@ -438,7 +415,7 @@ export const savePersonnelCandidateTechnicalEvaluation = async (
                 examScore > 5
             )
         ) {
-            await removeUploadedTechnicalExamFile(req.file);
+            await removeUploadedFile(req.file);
 
             return res.status(400).json({
                 message:
@@ -450,18 +427,11 @@ export const savePersonnelCandidateTechnicalEvaluation = async (
             examScore !== undefined &&
             Number(examScore.toFixed(1)) !== examScore
         ) {
-            await removeUploadedTechnicalExamFile(req.file);
+            await removeUploadedFile(req.file);
 
             return res.status(400).json({
                 message:
                     "La calificación del examen solo puede tener un decimal",
-            });
-        }
-
-        if (examScore !== undefined && !req.file) {
-            return res.status(400).json({
-                message:
-                    "Debe adjuntar la evidencia PDF del examen",
             });
         }
 
@@ -507,7 +477,7 @@ export const savePersonnelCandidateTechnicalEvaluation = async (
             evaluation,
         });
     } catch (error) {
-        await removeUploadedTechnicalExamFile(req.file);
+        await removeUploadedFile(req.file);
 
         return res.status(400).json({
             message:

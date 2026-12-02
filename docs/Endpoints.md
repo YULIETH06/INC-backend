@@ -12175,6 +12175,10 @@ Cada calificación admite máximo un decimal.
 
 La evidencia solamente puede adjuntarse cuando se registra la calificación del examen.
 
+La primera vez que se registra la calificación del examen es obligatorio adjuntar la evidencia PDF.
+
+Si se cambia la calificación del examen sin adjuntar un PDF nuevo, se conserva el PDF que ya estaba registrado. Si se adjunta un PDF nuevo, reemplaza al anterior y el archivo anterior se elimina del servidor.
+
 ---
 
 ## Respuesta exitosa — evaluación todavía en registro
@@ -12204,6 +12208,16 @@ La evidencia solamente puede adjuntarse cuando se registra la calificación del 
 ```json
 {
   "message": "Debe diligenciar por lo menos una calificación"
+}
+```
+
+---
+
+## Respuesta si se registra el examen por primera vez sin evidencia
+
+```json
+{
+  "message": "Debe adjuntar la evidencia PDF del examen"
 }
 ```
 

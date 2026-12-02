@@ -3,8 +3,9 @@ import type {
   Response,
 } from "express";
 
-import fs from "fs";
-import path from "path";
+import {
+  removeUploadedFile,
+} from "../../helpers/common/file.helper.js";
 
 import {
   getAllUsersService,
@@ -261,7 +262,7 @@ export const getUserSignatureController =
         message,
       });
     }
-  }; 
+  };
 
 // Sube y guarda la firma del usuario autenticado.
 export const uploadUserSignatureController =
@@ -304,18 +305,7 @@ export const uploadUserSignatureController =
        * Si multer ya guardó el archivo, pero luego falla la validación
        * porque el usuario ya tenía firma, se elimina el archivo nuevo.
        */
-      if (req.file) {
-        const filePath =
-          path.resolve(
-            req.file.path
-          );
-
-        if (
-          fs.existsSync(filePath)
-        ) {
-          fs.unlinkSync(filePath);
-        }
-      }
+      await removeUploadedFile(req.file);
 
       const message =
         error instanceof Error

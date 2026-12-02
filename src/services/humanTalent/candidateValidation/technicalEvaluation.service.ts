@@ -1,5 +1,10 @@
 import prisma from "../../../config/client.js";
 
+import {
+    getUploadFilePath,
+    removeFile,
+} from "../../../helpers/common/file.helper.js";
+
 import type {
     ApprovePersonnelCandidateTechnicalEvaluationData,
     SavePersonnelCandidateTechnicalEvaluationData,
@@ -217,7 +222,8 @@ export const savePersonnelCandidateTechnicalEvaluationService = async (
     if (
         data.examScore !== undefined &&
         data.examScore !== null &&
-        !data.examEvidence
+        !data.examEvidence &&
+        !existingEvaluation?.examEvidenceFileUrl
     ) {
         throw new Error(
             "Debe adjuntar la evidencia PDF del examen"
@@ -400,6 +406,25 @@ export const savePersonnelCandidateTechnicalEvaluationService = async (
 
         return savedEvaluation;
     });
+
+    // Si se adjuntó un PDF nuevo, se elimina del servidor el PDF anterior.
+    const previousExamEvidenceFileName =
+        existingEvaluation?.examEvidenceFileName;
+
+    if (
+        data.examEvidence &&
+        previousExamEvidenceFileName &&
+        previousExamEvidenceFileName !==
+        data.examEvidence.fileName
+    ) {
+        await removeFile(
+            getUploadFilePath(
+                "human-talent",
+                "technical-exams",
+                previousExamEvidenceFileName
+            )
+        );
+    }
 
     // Cuando ambas notas quedan listas, notifica al responsable actual de la requisición.
     if (isEvaluationComplete) {
