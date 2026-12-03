@@ -14,6 +14,14 @@ export interface CreatePersonnelHiringConfirmationData {
     internContractType: InternContractType | null;
     approvedSalary: number;
     createdById: number;
+
+    changeSupport?: {
+        originalName: string;
+        fileName: string;
+        fileUrl: string;
+        mimeType: string;
+        fileSize: number;
+    };
 }
 
 // Datos necesarios para aprobar, rechazar o cancelar una confirmación de contratación.

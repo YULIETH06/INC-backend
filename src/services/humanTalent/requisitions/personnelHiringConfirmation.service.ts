@@ -69,6 +69,7 @@ export const createPersonnelHiringConfirmationService = async ({
     internContractType,
     approvedSalary,
     createdById,
+    changeSupport,
 }: CreatePersonnelHiringConfirmationData) => {
     type HiringConfirmationNotificationToSend = {
         type: "PENDING";
@@ -219,6 +220,28 @@ export const createPersonnelHiringConfirmationService = async ({
                 ? internContractType
                 : null;
 
+        // Revisa si algún dato es distinto a lo solicitado en la requisición.
+        // Si hay cambios, Talento Humano debe adjuntar un PDF que los soporte.
+        const hasChangesFromRequisition =
+            contractType !== requisition.contractType ||
+            cleanDirectContractType !==
+            requisition.directContractType ||
+            cleanContractDurationMonths !==
+            requisition.contractDurationMonths ||
+            cleanInternContractType !==
+            requisition.internContractType ||
+            Number(approvedSalary) !==
+            Number(requisition.proposedSalary);
+
+        if (
+            hasChangesFromRequisition &&
+            !changeSupport
+        ) {
+            throw new Error(
+                "Debe adjuntar un PDF que soporte los cambios frente a la requisición"
+            );
+        }
+
         // Construye el flujo de Talento Humano desde la configuración activa.
         const approvalSteps =
             await buildHiringConfirmationApprovalFlow(
@@ -257,6 +280,23 @@ export const createPersonnelHiringConfirmationService = async ({
                     approvedSalary,
                     status: "PENDIENTE_APROBACION",
                     createdById,
+
+                    ...(changeSupport
+                        ? {
+                            changeSupportOriginalName:
+                                changeSupport.originalName,
+                            changeSupportFileName:
+                                changeSupport.fileName,
+                            changeSupportFileUrl:
+                                changeSupport.fileUrl,
+                            changeSupportMimeType:
+                                changeSupport.mimeType,
+                            changeSupportFileSize:
+                                changeSupport.fileSize,
+                            changeSupportUploadedAt:
+                                new Date(),
+                        }
+                        : {}),
                 },
             });
 
@@ -267,7 +307,7 @@ export const createPersonnelHiringConfirmationService = async ({
             action: AUDIT_ACTIONS.HIRING_CONFIRMATION_CREATED,
             entityType: "PersonnelHiringConfirmation",
             entityId: hiringConfirmation.id,
-            description: `Requisición #${requisitionId} – ${requisition.position.name}`,
+            description: `Requisición #${requisitionId} – ${requisition.position.name}${changeSupport ? " (con soporte PDF de cambios)" : ""}`,
         });
 
         // Crea los pasos de aprobación de la confirmación de contratación.

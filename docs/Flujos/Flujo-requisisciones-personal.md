@@ -106,6 +106,22 @@ Este flujo se guarda en:
 PersonnelHiringConfirmationApproval
 ```
 
+### Soporte de cambios
+
+Al registrar la confirmación, el sistema compara los datos de contratación con los que solicitó el jefe en la requisición:
+
+* Tipo de contratación.
+* Tipo de contrato directo.
+* Duración del contrato en meses.
+* Tipo de practicante.
+* Salario aprobado frente al salario propuesto.
+
+Si alguno es distinto, Talento Humano debe adjuntar un PDF que soporte los cambios. Sin ese PDF, la confirmación no se registra.
+
+Si todos los datos son iguales a los de la requisición, el PDF no es obligatorio.
+
+El PDF se guarda en `uploads/human-talent/hiring-confirmations` y se muestra en el detalle de la requisición al ADMIN, a quien registró la confirmación y a los aprobadores de Talento Humano.
+
 ---
 
 ## 5. Aprobación final y cargue inicial de candidatos

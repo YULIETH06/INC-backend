@@ -582,10 +582,11 @@ model PersonnelCandidateSubmissionBatchItem {
 
   candidateName String @db.VarChar(150)
 
-    // Opcionales: copia de la identificación del candidato al cerrar el cargue.
+  // Opcionales: copia de la identificación del candidato al cerrar el cargue.
   identificationTypeCode String? @db.VarChar(20)
 
   identificationNumber String? @db.VarChar(50)
+
   @@unique([submissionBatchId, itemNumber])
   @@index([submissionBatchId])
   @@index([candidateId])
@@ -597,7 +598,7 @@ model PersonnelRequisitionCandidate {
   requisitionId Int
   requisition   PersonnelRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
 
-   // Opcionales: no todas las hojas de vida traen la identificación del candidato.
+  // Opcionales: no todas las hojas de vida traen la identificación del candidato.
   // Si se registra, deben venir el tipo y el número juntos (lo valida el backend).
   identificationTypeId Int?
   identificationType   IdentificationType? @relation(fields: [identificationTypeId], references: [id], onDelete: Restrict)
@@ -926,6 +927,13 @@ model PersonnelHiringConfirmation {
   internContractType InternContractType?
 
   approvedSalary Decimal @db.Decimal(12, 2)
+
+  changeSupportOriginalName String?   @db.VarChar(255)
+  changeSupportFileName     String?   @db.VarChar(255)
+  changeSupportFileUrl      String?   @db.VarChar(500)
+  changeSupportMimeType     String?   @db.VarChar(100)
+  changeSupportFileSize     Int?
+  changeSupportUploadedAt   DateTime?
 
   status PersonnelHiringConfirmationStatus @default(PENDIENTE_APROBACION)
 

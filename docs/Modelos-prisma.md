@@ -1247,7 +1247,7 @@ isActive: true
 
 El modelo `PersonnelHiringConfirmation` representa la confirmación de contratación que realiza Talento Humano cuando una requisición ya fue aprobada por la jerarquía.
 
-Aquí se registran los datos finales o confirmados de contratación, como tipo de contrato, duración y salario aprobado.
+Aquí se registran los datos finales o confirmados de contratación, como tipo de contrato, duración y salario aprobado, y el PDF que soporta los cambios frente a la requisición cuando los hay.
 
 ## Campos principales
 
@@ -1261,6 +1261,12 @@ Aquí se registran los datos finales o confirmados de contratación, como tipo d
 | contractDurationMonths | Int?                                  | Duración del contrato en meses cuando aplica |
 | internContractType     | InternContractType?                   | Tipo de practicante cuando aplica            |
 | approvedSalary         | Decimal                               | Salario aprobado                             |
+| changeSupportOriginalName | String?                            | Nombre original del PDF de soporte de cambios |
+| changeSupportFileName  | String?                               | Nombre con el que se guardó el PDF en el servidor |
+| changeSupportFileUrl   | String?                               | Ruta pública del PDF de soporte              |
+| changeSupportMimeType  | String?                               | Tipo de archivo del PDF                      |
+| changeSupportFileSize  | Int?                                  | Tamaño del PDF en bytes                      |
+| changeSupportUploadedAt | DateTime?                            | Fecha en que se subió el PDF                 |
 | status                 | PersonnelHiringConfirmationStatus     | Estado de la confirmación                    |
 | createdById            | Int                                   | Usuario que creó la confirmación             |
 | createdBy              | User                                  | Relación con el usuario creador              |

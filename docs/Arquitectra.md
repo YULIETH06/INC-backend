@@ -158,6 +158,7 @@ src/
 │   │   |   ├── candidateValidation/
 |   |   |   |   └── uploadCandidateTechnicalExam.middleware.ts
 │   │   │   └── requisitions/
+|   |   |      ├── uploadHiringConfirmationSupport.middleware.ts
 |   |   |      └── uploadPersonnelCandidate.middleware.ts
 |   |   |
 │   │   ├── pqrs/

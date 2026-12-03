@@ -8305,7 +8305,8 @@ Al crear la confirmación, el sistema:
 * Valida que el usuario autenticado sea el asignado al primer VoBo de Talento Humano.
 * Valida que el usuario tenga una firma registrada.
 * Valida las reglas del tipo de contratación aprobado.
-* Registra los datos finales de contratación.
+* Compara los datos con los solicitados en la requisición y, si alguno cambió, exige un PDF que soporte los cambios.
+* Registra los datos finales de contratación y, si se adjuntó, el PDF de soporte.
 * Crea el flujo de aprobación de Talento Humano según la configuración activa.
 * Marca automáticamente como aprobado el primer VoBo cuando corresponde al usuario que registra la confirmación.
 * Notifica al siguiente aprobador de Talento Humano.
@@ -8317,7 +8318,7 @@ Al crear la confirmación, el sistema:
 
 ```http
 Authorization: Bearer TOKEN
-Content-Type: application/json
+Content-Type: multipart/form-data
 ```
 
 ---
@@ -8342,15 +8343,15 @@ En la configuración inicial, este cargo corresponde al Analista de Talento Huma
 
 ## Body
 
-```json
-{
-  "contractType": "DIRECTO",
-  "directContractType": "FIJO",
-  "contractDurationMonths": 12,
-  "internContractType": null,
-  "approvedSalary": 2600000
-}
-```
+| Key                    | Tipo | Valor de ejemplo |
+| ---------------------- | ---- | ---------------- |
+| contractType           | Text | `DIRECTO`        |
+| directContractType     | Text | `FIJO`           |
+| contractDurationMonths | Text | `12`             |
+| approvedSalary         | Text | `2600000`        |
+| file                   | File | `soporte.pdf`    |
+
+Los campos que no aplican se omiten. Por ejemplo, `internContractType` solo se envía cuando el contrato es `PRACTICANTE`.
 
 ---
 
@@ -8363,6 +8364,17 @@ En la configuración inicial, este cargo corresponde al Analista de Talento Huma
 | contractDurationMonths | number/null | No          | Duración del contrato en meses cuando aplica                   |
 | internContractType     | string/null | No          | Tipo de practicante cuando el contrato aprobado es practicante |
 | approvedSalary         | number      | Sí          | Salario aprobado por Talento Humano                            |
+| file                   | PDF         | Condicional | PDF que soporta los cambios frente a la requisición. Máximo 5 MB |
+
+El archivo `file` es obligatorio cuando alguno de estos datos es distinto al solicitado en la requisición:
+
+* Tipo de contratación.
+* Tipo de contrato directo.
+* Duración del contrato en meses.
+* Tipo de practicante.
+* Salario aprobado frente al salario propuesto.
+
+Si todos los datos son iguales a los de la requisición, el archivo no es obligatorio.
 
 ---
 
@@ -8657,6 +8669,36 @@ Cuando `contractType` es `PRACTICANTE`, se debe enviar el tipo de practicante.
 ```json
 {
   "message": "Debe seleccionar el tipo de practicante"
+}
+```
+
+---
+
+## Respuesta si hay cambios frente a la requisición y no se adjunta el PDF
+
+```json
+{
+  "message": "Debe adjuntar un PDF que soporte los cambios frente a la requisición"
+}
+```
+
+---
+
+## Respuesta si el archivo no es PDF
+
+```json
+{
+  "message": "El soporte de la confirmación de contratación debe ser un archivo PDF"
+}
+```
+
+---
+
+## Respuesta si el PDF supera los 5 MB
+
+```json
+{
+  "message": "El soporte de la confirmación de contratación no puede superar los 5 MB"
 }
 ```
 
@@ -12198,6 +12240,16 @@ Si se cambia la calificación del examen sin adjuntar un PDF nuevo, se conserva 
 {
   "message": "Evaluación Técnica enviada para aprobación correctamente",
   "evaluation": {}
+}
+```
+
+---
+
+## Respuesta si el usuario no es el Analista de Talento Humano
+
+```json
+{
+  "message": "Solo el Analista de Talento Humano activo puede gestionar los candidatos"
 }
 ```
 

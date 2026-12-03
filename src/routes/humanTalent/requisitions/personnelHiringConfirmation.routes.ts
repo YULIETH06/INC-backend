@@ -3,9 +3,12 @@ import { Router } from "express";
 import {
     createPersonnelHiringConfirmation,
     decidePersonnelHiringConfirmation,
-} from  "../../../controllers/humanTalent/requisitions/personnelHiringConfirmation.controller.js";
+} from "../../../controllers/humanTalent/requisitions/personnelHiringConfirmation.controller.js";
 
-import { authMiddleware } from "../../../middlewares/index.js";
+import {
+    authMiddleware,
+    uploadHiringConfirmationSupport,
+} from "../../../middlewares/index.js";
 
 
 const router = Router();
@@ -14,6 +17,7 @@ const router = Router();
 router.post(
     "/requisitions/:id/hiring-confirmation",
     authMiddleware,
+    uploadHiringConfirmationSupport,
     createPersonnelHiringConfirmation
 );
 

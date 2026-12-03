@@ -13,6 +13,10 @@ import {
     decidePersonnelHiringConfirmationService,
 } from "../../../services/humanTalent/requisitions/personnelHiringConfirmation.service.js";
 
+import {
+    removeUploadedFile,
+} from "../../../helpers/common/file.helper.js";
+
 // Crea la confirmación final de contratación de una requisición.
 export const createPersonnelHiringConfirmation = async (
     req: AuthRequest,
@@ -47,24 +51,32 @@ export const createPersonnelHiringConfirmation = async (
         ];
 
         if (!req.user) {
+            await removeUploadedFile(req.file);
+
             return res.status(401).json({
                 message: "Usuario no autenticado",
             });
         }
 
         if (Number.isNaN(Number(id))) {
+            await removeUploadedFile(req.file);
+
             return res.status(400).json({
                 message: "La requisición no es válida",
             });
         }
 
         if (!contractType || !approvedSalary) {
+            await removeUploadedFile(req.file);
+
             return res.status(400).json({
                 message: "Todos los campos obligatorios deben ser enviados",
             });
         }
 
         if (!allowedContractTypes.includes(contractType)) {
+            await removeUploadedFile(req.file);
+
             return res.status(400).json({
                 message: "Tipo de contratación no válido",
                 allowedContractTypes,
@@ -75,6 +87,8 @@ export const createPersonnelHiringConfirmation = async (
             contractType === "DIRECTO" &&
             !allowedDirectContractTypes.includes(directContractType)
         ) {
+            await removeUploadedFile(req.file);
+
             return res.status(400).json({
                 message: "Tipo de contrato directo no válido",
                 allowedDirectContractTypes,
@@ -85,6 +99,8 @@ export const createPersonnelHiringConfirmation = async (
             contractType === "PRACTICANTE" &&
             !allowedInternContractTypes.includes(internContractType)
         ) {
+            await removeUploadedFile(req.file);
+
             return res.status(400).json({
                 message: "Tipo de practicante no válido",
                 allowedInternContractTypes,
@@ -95,6 +111,8 @@ export const createPersonnelHiringConfirmation = async (
             Number.isNaN(Number(approvedSalary)) ||
             Number(approvedSalary) <= 0
         ) {
+            await removeUploadedFile(req.file);
+
             return res.status(400).json({
                 message: "El salario aprobado debe ser mayor a cero",
             });
@@ -106,6 +124,8 @@ export const createPersonnelHiringConfirmation = async (
             (Number.isNaN(Number(contractDurationMonths)) ||
                 Number(contractDurationMonths) <= 0)
         ) {
+            await removeUploadedFile(req.file);
+
             return res.status(400).json({
                 message: "Debe indicar la duración del contrato fijo en meses",
             });
@@ -116,6 +136,8 @@ export const createPersonnelHiringConfirmation = async (
             (Number.isNaN(Number(contractDurationMonths)) ||
                 Number(contractDurationMonths) <= 0)
         ) {
+            await removeUploadedFile(req.file);
+
             return res.status(400).json({
                 message: "Debe indicar la duración del contrato temporal en meses",
             });
@@ -132,6 +154,23 @@ export const createPersonnelHiringConfirmation = async (
                 internContractType: internContractType || null,
                 approvedSalary: Number(approvedSalary),
                 createdById: req.user.id,
+
+                ...(req.file
+                    ? {
+                        changeSupport: {
+                            originalName:
+                                req.file.originalname,
+                            fileName:
+                                req.file.filename,
+                            fileUrl:
+                                `/uploads/human-talent/hiring-confirmations/${req.file.filename}`,
+                            mimeType:
+                                req.file.mimetype,
+                            fileSize:
+                                req.file.size,
+                        },
+                    }
+                    : {}),
             });
 
         return res.status(201).json({
@@ -139,6 +178,8 @@ export const createPersonnelHiringConfirmation = async (
             hiringConfirmation,
         });
     } catch (error) {
+        await removeUploadedFile(req.file);
+
         return res.status(400).json({
             message:
                 error instanceof Error
