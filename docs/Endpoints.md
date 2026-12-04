@@ -7492,11 +7492,17 @@ Cuando `contractType` es `PRACTICANTE`, se debe enviar el tipo de practicante.
 GET /api/human-talent/requisitions
 ```
 
+## Ejemplo
+
+```http
+GET /api/human-talent/requisitions?limit=20&status=EN_APROBACION&minSalary=2000000
+```
+
 ## Descripción
 
 Endpoint privado encargado de obtener el listado de requisiciones de personal visibles para el usuario autenticado.
 
-Las requisiciones se devuelven ordenadas desde la más reciente hasta la más antigua.
+Las requisiciones se devuelven por bloques, ordenadas desde la más reciente hasta la más antigua.
 
 Reglas principales:
 
@@ -7527,6 +7533,23 @@ AGENT
 ```
 
 El acceso real depende de la relación del usuario con la requisición o con el flujo de aprobación.
+
+---
+
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `limit` | Number | Cantidad de requisiciones por bloque. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `cursor` | Number | Valor de `nextCursor` de la respuesta anterior. Si no se envía, llega el primer bloque |
+| `search` | String | Texto a buscar en el nombre o código del área, el nombre del solicitante o la ciudad. Máximo 100 caracteres |
+| `status` | String | Estado de la requisición. `EN_APROBACION` incluye también `PENDIENTE_APROBACION` |
+| `dateFrom` | String | Fecha inicial de la solicitud en formato `AAAA-MM-DD`. Incluye todo el día |
+| `dateTo` | String | Fecha final de la solicitud en formato `AAAA-MM-DD`. Incluye todo el día |
+| `minSalary` | Number | Salario propuesto mínimo |
+| `maxSalary` | Number | Salario propuesto máximo |
+
+Las fechas se interpretan en hora de Colombia (`-05:00`).
 
 ---
 
@@ -7579,9 +7602,18 @@ El acceso real depende de la relación del usuario con la requisición o con el 
         "signatureUrl": "/uploads/signatures/signature-1780612884091.png"
       }
     }
-  ]
+  ],
+  "total": 45,
+  "hasMore": true,
+  "nextCursor": 21
 }
 ```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de requisiciones visibles que cumplen los filtros |
+| `hasMore` | `true` si quedan más requisiciones por cargar |
+| `nextCursor` | Valor que se envía en `cursor` para pedir el siguiente bloque. Es `null` cuando no quedan más |
 
 ---
 
@@ -7590,9 +7622,31 @@ El acceso real depende de la relación del usuario con la requisición o con el 
 ```json
 {
   "message": "Requisiciones de personal obtenidas correctamente",
-  "requisitions": []
+  "requisitions": [],
+  "total": 0,
+  "hasMore": false,
+  "nextCursor": null
 }
 ```
+
+---
+
+## Respuesta si un filtro no es válido
+
+```json
+{
+  "message": "El estado no es válido"
+}
+```
+
+Mensajes posibles:
+
+* `Los datos de paginación no son válidos`
+* `El estado no es válido`
+* `Las fechas deben tener el formato AAAA-MM-DD`
+* `La fecha inicial no puede ser mayor que la fecha final`
+* `El salario debe ser un número válido`
+* `El salario mínimo no puede ser mayor que el salario máximo`
 
 ---
 

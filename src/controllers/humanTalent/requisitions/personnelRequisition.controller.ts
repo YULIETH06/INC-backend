@@ -4,6 +4,7 @@ import {
     ContractType,
     DirectContractType,
     InternContractType,
+    PersonnelRequisitionStatus,
     RequisitionReason,
 } from "@prisma/client";
 import type { AuthRequest } from "../../../interfaces/auth/auth.interface.js";
@@ -13,6 +14,105 @@ import {
     getPersonnelRequisitionsService,
     getPersonnelRequisitionByIdService,
 } from "../../../services/humanTalent/requisitions/personnelRequisition.service.js";
+import type {
+    PersonnelRequisitionListFilters,
+} from "../../../interfaces/humanTalent/requisitions/personnelRequisition.interface.js";
+import {
+    getQueryText,
+    parseCursorPagination,
+    validateDateRange,
+    type CursorPagination,
+} from "../../../helpers/common/pagination.helper.js";
+
+// Estados permitidos en el filtro del listado de requisiciones.
+const validRequisitionStatuses: string[] =
+    Object.values(PersonnelRequisitionStatus);
+
+// Convierte un salario de la URL en número.
+// Devuelve null si no es un número válido.
+const parseSalaryQuery = (
+    value: string | undefined
+): number | undefined | null => {
+    if (!value) {
+        return undefined;
+    }
+
+    const salary = Number(value);
+
+    return Number.isFinite(salary) && salary >= 0
+        ? salary
+        : null;
+};
+
+// Lee y valida los filtros y la paginación del listado de requisiciones.
+// Devuelve un mensaje de error si algún dato no es válido.
+const parseRequisitionListQuery = (
+    query: AuthRequest["query"]
+):
+    | {
+        filters: PersonnelRequisitionListFilters;
+        pagination: CursorPagination;
+    }
+    | {
+        error: string;
+    } => {
+    const pagination = parseCursorPagination(query);
+
+    if (!pagination) {
+        return {
+            error: "Los datos de paginación no son válidos",
+        };
+    }
+
+    const search = getQueryText(query.search);
+    const status = getQueryText(query.status);
+    const dateFrom = getQueryText(query.dateFrom);
+    const dateTo = getQueryText(query.dateTo);
+    const minSalary = parseSalaryQuery(getQueryText(query.minSalary));
+    const maxSalary = parseSalaryQuery(getQueryText(query.maxSalary));
+
+    if (status && !validRequisitionStatuses.includes(status)) {
+        return {
+            error: "El estado no es válido",
+        };
+    }
+
+    const dateError = validateDateRange(dateFrom, dateTo);
+
+    if (dateError) {
+        return {
+            error: dateError,
+        };
+    }
+
+    if (minSalary === null || maxSalary === null) {
+        return {
+            error: "El salario debe ser un número válido",
+        };
+    }
+
+    if (
+        minSalary !== undefined &&
+        maxSalary !== undefined &&
+        minSalary > maxSalary
+    ) {
+        return {
+            error: "El salario mínimo no puede ser mayor que el salario máximo",
+        };
+    }
+
+    return {
+        filters: {
+            search: search?.slice(0, 100),
+            status: status as PersonnelRequisitionStatus | undefined,
+            dateFrom,
+            dateTo,
+            minSalary,
+            maxSalary,
+        },
+        pagination,
+    };
+};
 
 // Crea una nueva requisición de personal.
 export const createPersonnelRequisition = async (
@@ -219,11 +319,23 @@ export const getPersonnelRequisitions = async (
             });
         }
 
-        const requisitions = await getPersonnelRequisitionsService(req.user);
+        const parsed = parseRequisitionListQuery(req.query);
+
+        if ("error" in parsed) {
+            return res.status(400).json({
+                message: parsed.error,
+            });
+        }
+
+        const result = await getPersonnelRequisitionsService(
+            req.user,
+            parsed.filters,
+            parsed.pagination
+        );
 
         return res.json({
             message: "Requisiciones de personal obtenidas correctamente",
-            requisitions,
+            ...result,
         });
     } catch (error) {
         return res.status(400).json({

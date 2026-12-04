@@ -1,9 +1,16 @@
 import prisma from "../../../config/client.js";
+import type { Prisma } from "@prisma/client";
 import type { AuthRequest } from "../../../interfaces/auth/auth.interface.js";
 import type {
     CreatePersonnelRequisitionData,
     DecidePersonnelRequisitionData,
+    PersonnelRequisitionListFilters,
 } from "../../../interfaces/humanTalent/requisitions/personnelRequisition.interface.js";
+import {
+    buildCursorPage,
+    buildDateRangeFilter,
+    type CursorPagination,
+} from "../../../helpers/common/pagination.helper.js";
 import {
     buildRequisitionApprovalFlow,
     getApprovalStepsFromCreatorLevel,
@@ -400,9 +407,98 @@ const isActiveHumanTalentAnalyst = async (userId: number): Promise<boolean> => {
     return Boolean(assignment);
 };
 
-// Obtiene las requisiciones visibles para el usuario autenticado.
+// Arma las condiciones de los filtros del listado de requisiciones.
+const buildRequisitionFiltersWhere = (
+    filters: PersonnelRequisitionListFilters
+): Prisma.PersonnelRequisitionWhereInput => {
+    const and: Prisma.PersonnelRequisitionWhereInput[] = [];
+
+    // "En aprobación" agrupa los dos estados que muestran esa misma etiqueta.
+    if (filters.status === "EN_APROBACION") {
+        and.push({
+            status: {
+                in: ["PENDIENTE_APROBACION", "EN_APROBACION"],
+            },
+        });
+    } else if (filters.status) {
+        and.push({
+            status: filters.status,
+        });
+    }
+
+    const requestDate = buildDateRangeFilter(
+        filters.dateFrom,
+        filters.dateTo
+    );
+
+    if (requestDate) {
+        and.push({
+            requestDate,
+        });
+    }
+
+    if (
+        filters.minSalary !== undefined ||
+        filters.maxSalary !== undefined
+    ) {
+        and.push({
+            proposedSalary: {
+                ...(filters.minSalary !== undefined
+                    ? { gte: filters.minSalary }
+                    : {}),
+                ...(filters.maxSalary !== undefined
+                    ? { lte: filters.maxSalary }
+                    : {}),
+            },
+        });
+    }
+
+    // Busca por área, código de área, solicitante o ciudad.
+    if (filters.search) {
+        and.push({
+            OR: [
+                {
+                    department: {
+                        name: {
+                            contains: filters.search,
+                        },
+                    },
+                },
+                {
+                    department: {
+                        code: {
+                            contains: filters.search,
+                        },
+                    },
+                },
+                {
+                    createdBy: {
+                        name: {
+                            contains: filters.search,
+                        },
+                    },
+                },
+                {
+                    city: {
+                        name: {
+                            contains: filters.search,
+                        },
+                    },
+                },
+            ],
+        });
+    }
+
+    return and.length > 0
+        ? { AND: and }
+        : {};
+};
+
+// Obtiene por bloques las requisiciones visibles para el usuario autenticado.
 export const getPersonnelRequisitionsService = async (
-    user: AuthenticatedUser
+    user: AuthenticatedUser,
+    filters: PersonnelRequisitionListFilters,
+    pagination: CursorPagination
 ) => {
 
     const isHumanTalentAnalyst = await isActiveHumanTalentAnalyst(user.id);
@@ -412,7 +508,7 @@ export const getPersonnelRequisitionsService = async (
     const activePositionIds =
         await getActivePositionIdsByUser(prisma, user.id);
 
-    const where =
+    const visibilityWhere: Prisma.PersonnelRequisitionWhereInput =
         user.role === "ADMIN"
             ? {}
             : {
@@ -461,11 +557,31 @@ export const getPersonnelRequisitionsService = async (
                 ],
             };
 
-    const requisitions = await prisma.personnelRequisition.findMany({
-        where,
-        orderBy: {
-            createdAt: "desc",
+    // Condiciones de visibilidad más los filtros de la pantalla.
+    const where: Prisma.PersonnelRequisitionWhereInput = {
+        AND: [
+            visibilityWhere,
+            buildRequisitionFiltersWhere(filters),
+        ],
+    };
+
+    const requisitionsQuery = prisma.personnelRequisition.findMany({
+        where: {
+            AND: [
+                where,
+                pagination.cursor
+                    ? {
+                        id: {
+                            lt: pagination.cursor,
+                        },
+                    }
+                    : {},
+            ],
         },
+        orderBy: {
+            id: "desc",
+        },
+        take: pagination.limit + 1,
         include: {
             department: {
                 select: {
@@ -583,7 +699,24 @@ export const getPersonnelRequisitionsService = async (
         },
     });
 
-    return requisitions;
+    const [requisitions, total] = await Promise.all([
+        requisitionsQuery,
+        prisma.personnelRequisition.count({
+            where,
+        }),
+    ]);
+
+    const page = buildCursorPage(
+        requisitions,
+        pagination.limit
+    );
+
+    return {
+        requisitions: page.items,
+        total,
+        hasMore: page.hasMore,
+        nextCursor: page.nextCursor,
+    };
 };
 
 // Obtiene el detalle completo de una requisición de personal.

@@ -2,12 +2,13 @@
 
 Los listados que pueden crecer mucho se consultan por bloques, en lugar de traer todos los registros de una sola vez. El frontend pide el primer bloque y, cuando el usuario llega al final de la lista, pide el siguiente (scroll infinito).
 
-Por ahora se aplica a los listados de PQR:
+Se aplica a estos listados:
 
 * `GET /api/pqrs`
 * `GET /api/pqrs/my`
 * `GET /api/pqrs/available`
 * `GET /api/pqrs/assigned/my`
+* `GET /api/human-talent/requisitions`
 
 Los catálogos pequeños (ciudades, departamentos, tipos de identificación, perfiles de cargo, agentes y cargos asignables) no se paginan.
 
@@ -24,8 +25,8 @@ Los catálogos pequeños (ciudades, departamentos, tipos de identificación, per
 
 ## 2. Cómo se arma un bloque
 
-1. El controlador lee y valida los filtros y la paginación de la URL con `parsePqrListQuery`.
-2. El servicio arma las condiciones: la condición propia del listado (por ejemplo, `assignedToId: null` para las disponibles) más los filtros.
+1. El controlador lee y valida los filtros y la paginación de la URL con (`parsePqrListQuery` en PQR y `parseRequisitionListQuery` en requisiciones).
+2. El servicio combina dos condiciones para buscar: las reglas de acceso de cada listado, que definen qué registros puede ver el usuario, y los filtros que el usuario seleccionó en la pantalla. Solo se devuelven los registros que cumplen ambas.
 3. Prisma busca `limit + 1` registros. Si llega uno de más, significa que quedan registros por cargar (`hasMore: true`), y ese registro extra no se envía.
 4. Al mismo tiempo se cuenta el total con las mismas condiciones, sin el cursor.
 5. `nextCursor` es el `id` del último registro del bloque, o `null` si no quedan más.
