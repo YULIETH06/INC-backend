@@ -4636,9 +4636,15 @@ CANDIDATE_TECHNICAL_EVALUATION_CONFIRMED
 GET /api/notifications
 ```
 
+## Ejemplo
+
+```http
+GET /api/notifications?limit=20&unread=true
+```
+
 ## Descripción
 
-Endpoint encargado de obtener todas las notificaciones del usuario autenticado.
+Endpoint encargado de obtener por bloques las notificaciones del usuario autenticado, de la más reciente a la más antigua.
 
 Cada usuario solo puede consultar sus propias notificaciones.
 
@@ -4662,6 +4668,16 @@ AGENT
 
 ---
 
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `limit` | Number | Cantidad de notificaciones por bloque. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `cursor` | Number | Valor de `nextCursor` de la respuesta anterior. Si no se envía, llega el primer bloque |
+| `unread` | String | `true` para traer solo las notificaciones no leídas |
+
+---
+
 ## Respuesta exitosa
 
 ```json
@@ -4678,9 +4694,18 @@ AGENT
       "pqrId": 10,
       "createdAt": "2026-06-03T15:30:00.000Z"
     }
-  ]
+  ],
+  "total": 35,
+  "hasMore": true,
+  "nextCursor": 1
 }
 ```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de notificaciones que cumplen el filtro |
+| `hasMore` | `true` si quedan más notificaciones por cargar |
+| `nextCursor` | Valor que se envía en `cursor` para pedir el siguiente bloque. Es `null` cuando no quedan más |
 
 ---
 
@@ -4689,9 +4714,27 @@ AGENT
 ```json
 {
   "message": "Notificaciones obtenidas correctamente.",
-  "notifications": []
+  "notifications": [],
+  "total": 0,
+  "hasMore": false,
+  "nextCursor": null
 }
 ```
+
+---
+
+## Respuesta si un filtro no es válido
+
+```json
+{
+  "message": "Los datos de paginación no son válidos"
+}
+```
+
+Mensajes posibles:
+
+* `Los datos de paginación no son válidos`
+* `El filtro de no leídas no es válido`
 
 ---
 

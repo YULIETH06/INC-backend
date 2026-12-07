@@ -9,6 +9,7 @@ Se aplica a estos listados:
 * `GET /api/pqrs/available`
 * `GET /api/pqrs/assigned/my`
 * `GET /api/human-talent/requisitions`
+* `GET /api/notifications`
 
 Los catálogos pequeños (ciudades, departamentos, tipos de identificación, perfiles de cargo, agentes y cargos asignables) no se paginan.
 
