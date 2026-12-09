@@ -60,7 +60,7 @@ Los resúmenes no usan los filtros de la pantalla: siempre muestran los totales 
 
 ## 5. Tablas con números de página
 
-Las tablas (por ahora, la auditoría) no usan scroll infinito sino números de página: el usuario puede ir a la página 1, 2, 3... Por eso usan otra forma de paginar:
+Las tablas (auditoría y usuarios) no usan scroll infinito sino números de página: el usuario puede ir a la página 1, 2, 3... Por eso usan otra forma de paginar:
 
 * El frontend envía `page` (número de página, empezando en `1`) y `pageSize` (registros por página).
 * El backend salta los registros de las páginas anteriores (`skip = (page - 1) * pageSize`) y trae solo los de la página pedida (`take = pageSize`).
@@ -72,5 +72,6 @@ Las tablas (por ahora, la auditoría) no usan scroll infinito sino números de p
 | Endpoint | Pantalla |
 | -------- | -------- |
 | `GET /api/audit-logs` | Auditoría |
+| `GET /api/users` | Usuarios |
 
 La función del helper es `parseOffsetPagination(query)`: lee `page` y `pageSize` y devuelve `null` si alguno no es válido.

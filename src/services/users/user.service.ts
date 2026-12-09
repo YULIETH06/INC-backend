@@ -1,3 +1,7 @@
+import type {
+    Prisma,
+} from "@prisma/client";
+
 import bcrypt from "bcryptjs";
 
 import prisma from "../../config/client.js";
@@ -5,6 +9,15 @@ import prisma from "../../config/client.js";
 import {
     Role,
 } from "@prisma/client";
+
+
+import type {
+    UserListFilters,
+} from "../../interfaces/users/user.interface.js";
+
+import type {
+    OffsetPagination,
+} from "../../helpers/common/pagination.helper.js";
 
 import {
     createAuditLog,
@@ -26,56 +39,147 @@ const roleLabels: Record<Role, string> = {
     USER: "Usuario",
 };
 
-export const getAllUsersService = async () => {
-    const users = await prisma.user.findMany({
+// Arma las condiciones de los filtros de la tabla de usuarios.
+const buildUserFiltersWhere = (
+    filters: UserListFilters
+): Prisma.UserWhereInput => {
+    const and: Prisma.UserWhereInput[] = [];
+
+    if (filters.role) {
+        and.push({
+            role: filters.role,
+        });
+    }
+
+    if (filters.status) {
+        and.push({
+            isActive: filters.status === "ACTIVE",
+        });
+    }
+
+    // Busca por nombre, correo o nombre del cargo activo.
+    if (filters.search) {
+        and.push({
+            OR: [
+                {
+                    name: {
+                        contains: filters.search,
+                    },
+                },
+                {
+                    email: {
+                        contains: filters.search,
+                    },
+                },
+                {
+                    positionAssignments: {
+                        some: {
+                            isActive: true,
+                            endDate: null,
+                            position: {
+                                name: {
+                                    contains: filters.search,
+                                },
+                            },
+                        },
+                    },
+                },
+            ],
+        });
+    }
+
+    return and.length > 0
+        ? { AND: and }
+        : {};
+};
+
+// Consulta una página de la tabla de usuarios y el total que cumple los filtros.
+export const getAllUsersService = async (
+    filters: UserListFilters,
+    pagination: OffsetPagination
+) => {
+    const where = buildUserFiltersWhere(filters);
+
+    const [users, total] = await Promise.all([
+        prisma.user.findMany({
+            where,
+            orderBy: {
+                id: "desc",
+            },
+
+            // Salta los usuarios de las páginas anteriores
+            // y trae solo los de la página pedida.
+            skip: (pagination.page - 1) * pagination.pageSize,
+            take: pagination.pageSize,
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                role: true,
+                signatureUrl: true,
+                isActive: true,
+                deactivatedAt: true,
+
+                // Cargo activo del usuario.
+                positionAssignments: {
+                    where: {
+                        isActive: true,
+                        endDate: null,
+                    },
+                    orderBy: {
+                        startDate: "desc",
+                    },
+                    take: 1,
+                    select: {
+                        id: true,
+                        startDate: true,
+                        position: {
+                            select: {
+                                id: true,
+                                code: true,
+                                name: true,
+                            },
+                        },
+                    },
+                },
+            },
+        }),
+        prisma.user.count({
+            where,
+        }),
+    ]);
+
+    // Devuelve el cargo activo como un objeto en lugar de una lista.
+    return {
+        users: users.map(
+            ({
+                positionAssignments,
+                ...user
+            }) => ({
+                ...user,
+                currentPosition:
+                    positionAssignments[0] ?? null,
+            })
+        ),
+        total,
+        page: pagination.page,
+        pageSize: pagination.pageSize,
+    };
+};
+
+// Lista corta de todos los usuarios (id, nombre y correo),
+// para las listas desplegables, por ejemplo el filtro "Usuario" de la auditoría.
+export const getUserOptionsService = async () => {
+    return prisma.user.findMany({
         orderBy: {
-            id: "desc",
+            name: "asc",
         },
         select: {
             id: true,
             name: true,
             email: true,
-            role: true,
-            signatureUrl: true,
-            isActive: true,
-            deactivatedAt: true,
-
-            // Cargo activo del usuario.
-            positionAssignments: {
-                where: {
-                    isActive: true,
-                    endDate: null,
-                },
-                orderBy: {
-                    startDate: "desc",
-                },
-                take: 1,
-                select: {
-                    id: true,
-                    startDate: true,
-                    position: {
-                        select: {
-                            id: true,
-                            code: true,
-                            name: true,
-                        },
-                    },
-                },
-            },
         },
     });
-
-    // Devuelve el cargo activo como un objeto en lugar de una lista.
-    return users.map(
-        ({
-            positionAssignments,
-            ...user
-        }) => ({
-            ...user,
-            currentPosition:
-                positionAssignments[0] ?? null,
-        })
-    );
 };
 
 // Consulta la existencia de un usuario mediante su identificador.

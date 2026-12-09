@@ -523,9 +523,15 @@ AGENT
 GET /api/users
 ```
 
+## Ejemplo
+
+```http
+GET /api/users?page=1&pageSize=10&role=AGENT&status=ACTIVE
+```
+
 ## Descripción
 
-Endpoint privado encargado de obtener todos los usuarios registrados en el sistema.
+Endpoint privado encargado de obtener una página de los usuarios registrados en el sistema, del más reciente al más antiguo.
 
 Esta ruta permite al administrador visualizar los usuarios existentes, su rol actual y el cargo activo de cada uno.
 
@@ -546,6 +552,18 @@ Authorization: Bearer TOKEN_ADMIN
 ## Acceso permitido
 
 * ADMIN
+
+---
+
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `page` | Number | Número de página, empezando en `1`. Por defecto `1` |
+| `pageSize` | Number | Cantidad de usuarios por página. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `search` | String | Texto a buscar en el nombre, el correo o el cargo activo. Máximo 100 caracteres |
+| `role` | String | Rol: `ADMIN`, `AGENT` o `USER` |
+| `status` | String | `ACTIVE` (activos) o `INACTIVE` (desactivados) |
 
 ---
 
@@ -583,9 +601,34 @@ Authorization: Bearer TOKEN_ADMIN
       "deactivatedAt": null,
       "currentPosition": null
     }
-  ]
+  ],
+  "total": 2,
+  "page": 1,
+  "pageSize": 10
 }
 ```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de usuarios que cumplen los filtros. Sirve para calcular cuántas páginas hay |
+| `page` | Página que se devolvió |
+| `pageSize` | Cantidad de usuarios por página que se usó |
+
+---
+
+## Respuesta si un filtro no es válido
+
+```json
+{
+  "message": "El rol no es válido"
+}
+```
+
+Mensajes posibles:
+
+* `Los datos de paginación no son válidos`
+* `El rol no es válido`
+* `El estado no es válido`
 
 ---
 
@@ -605,6 +648,68 @@ Authorization: Bearer TOKEN_ADMIN
 {
   "message": "Tu sesión expiró. Inicia sesión nuevamente.",
   "code": "TOKEN_EXPIRED"
+}
+```
+
+---
+
+## Respuesta en caso de error
+
+```json
+{
+  "message": "Error al obtener los usuarios"
+}
+```
+
+---
+
+# Obtener lista corta de usuarios
+
+## Endpoint protegido para ADMIN
+
+```http
+GET /api/users/options
+```
+
+## Descripción
+
+Endpoint privado que devuelve todos los usuarios con solo su id, nombre y correo, ordenados por nombre.
+
+Se usa en las listas desplegables donde hay que elegir un usuario, por ejemplo el filtro "Usuario" de la auditoría. No se pagina, porque la lista debe tener todos los usuarios para poder buscar entre ellos.
+
+---
+
+## Header requerido
+
+```http
+Authorization: Bearer TOKEN_ADMIN
+```
+
+---
+
+## Acceso permitido
+
+* ADMIN
+
+---
+
+## Respuesta exitosa
+
+```json
+{
+  "message": "Usuarios obtenidos correctamente",
+  "users": [
+    {
+      "id": 1,
+      "name": "Juan",
+      "email": "juan@gmail.com"
+    },
+    {
+      "id": 5,
+      "name": "María Pérez",
+      "email": "maria@gmail.com"
+    }
+  ]
 }
 ```
 
@@ -13856,7 +13961,8 @@ Las fechas se interpretan en hora de Colombia (`-05:00`).
 | Método | Endpoint                                                                                                                                    | Descripción                                                | Acceso                                                          |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------- |
 | GET    | /api/health                                                                                                                                 | Verifica el funcionamiento de la API                       | Público                                                         |
-| GET    | /api/users                                                                                                                                  | Obtiene todos los usuarios registrados                     | ADMIN                                                           |
+| GET    | /api/users                                                                                                                                  | Obtiene una página de los usuarios registrados             | ADMIN                                                           |
+| GET    | /api/users/options | Lista corta de todos los usuarios para listas desplegables | ADMIN |
 | GET    | /api/users/agents                                                                                                                           | Obtiene únicamente los usuarios con rol AGENT              | ADMIN                                                           |
 | PATCH  | /api/users/:id/role                                                                                                                         | Cambia el rol de un usuario                                | ADMIN                                                           |
 | PATCH  | /api/users/:id/password                                                                                                                     | Restablece la contraseña de un usuario                     | ADMIN                                                           |

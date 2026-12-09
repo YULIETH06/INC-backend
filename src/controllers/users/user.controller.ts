@@ -8,6 +8,16 @@ import {
 } from "../../helpers/common/file.helper.js";
 
 import {
+  Role,
+} from "@prisma/client";
+
+import {
+  getQueryText,
+  parseOffsetPagination,
+} from "../../helpers/common/pagination.helper.js";
+
+import {
+  getUserOptionsService,
   getAllUsersService,
   getUserByIdService,
   updateUserRoleService,
@@ -25,13 +35,73 @@ import {
   getAuditActor,
 } from "../../helpers/audit/auditLog.helper.js";
 
+// Roles y estados permitidos en los filtros de la tabla de usuarios.
+const validRoles: string[] = Object.values(Role);
+const validStatuses = ["ACTIVE", "INACTIVE"];
+
+// Consulta una página de la tabla de usuarios, con búsqueda y filtros.
 export const getUsers = async (
   req: Request,
   res: Response
 ) => {
   try {
+    const pagination =
+      parseOffsetPagination(req.query);
+
+    if (!pagination) {
+      return res.status(400).json({
+        message:
+          "Los datos de paginación no son válidos",
+      });
+    }
+
+    const search = getQueryText(req.query.search);
+    const role = getQueryText(req.query.role);
+    const status = getQueryText(req.query.status);
+
+    if (role && !validRoles.includes(role)) {
+      return res.status(400).json({
+        message: "El rol no es válido",
+      });
+    }
+
+    if (status && !validStatuses.includes(status)) {
+      return res.status(400).json({
+        message: "El estado no es válido",
+      });
+    }
+
+    const result =
+      await getAllUsersService(
+        {
+          search: search?.slice(0, 100),
+          role: role as Role | undefined,
+          status: status as "ACTIVE" | "INACTIVE" | undefined,
+        },
+        pagination
+      );
+
+    return res.status(200).json({
+      message:
+        "Usuarios obtenidos correctamente",
+      ...result,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message:
+        "Error al obtener los usuarios",
+    });
+  }
+};
+
+// Lista corta de todos los usuarios para las listas desplegables.
+export const getUserOptions = async (
+  req: Request,
+  res: Response
+) => {
+  try {
     const users =
-      await getAllUsersService();
+      await getUserOptionsService();
 
     return res.status(200).json({
       message:
@@ -39,6 +109,8 @@ export const getUsers = async (
       users,
     });
   } catch (error) {
+    console.error(error);
+
     return res.status(500).json({
       message:
         "Error al obtener los usuarios",
