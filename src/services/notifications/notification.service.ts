@@ -2,7 +2,14 @@ import { getIo } from "../../config/socket.js";
 import { emitNotificationToUser } from "../../sockets/notifications/notification.socket.js";
 import { NotificationType, Role } from "@prisma/client";
 import prisma from "../../config/client.js";
-import type { CreateNotificationData } from "../../interfaces/notifications/notification.interface.js";
+import type {
+    CreateNotificationData,
+    NotificationListFilters,
+} from "../../interfaces/notifications/notification.interface.js";
+import {
+    buildCursorPage,
+    type CursorPagination,
+} from "../../helpers/common/pagination.helper.js";
 
 // Crea una notificación para un usuario específico
 export const createNotificationService = async (
@@ -69,18 +76,53 @@ export const createNotificationsForUsersService = async (
     return notifications;
 };
 
-// Obtiene las notificaciones del usuario autenticado
-export const getUserNotificationsService = async (userId: number) => {
-    const notifications = await prisma.notification.findMany({
-        where: {
-            userId,
-        },
-        orderBy: {
-            createdAt: "desc",
-        },
-    });
+// Obtiene por bloques las notificaciones del usuario autenticado
+export const getUserNotificationsService = async (
+    userId: number,
+    filters: NotificationListFilters,
+    pagination: CursorPagination
+) => {
+    // Notificaciones del usuario y, si se pide, solo las no leídas.
+    const where = {
+        userId,
+        ...(filters.onlyUnread
+            ? { isRead: false }
+            : {}),
+    };
 
-    return notifications;
+    const [notifications, total] = await Promise.all([
+        prisma.notification.findMany({
+            where: {
+                ...where,
+                ...(pagination.cursor
+                    ? {
+                        id: {
+                            lt: pagination.cursor,
+                        },
+                    }
+                    : {}),
+            },
+            orderBy: {
+                id: "desc",
+            },
+            take: pagination.limit + 1,
+        }),
+        prisma.notification.count({
+            where,
+        }),
+    ]);
+
+    const page = buildCursorPage(
+        notifications,
+        pagination.limit
+    );
+
+    return {
+        notifications: page.items,
+        total,
+        hasMore: page.hasMore,
+        nextCursor: page.nextCursor,
+    };
 };
 
 // Obtiene la cantidad de notificaciones no leídas del usuario autenticado

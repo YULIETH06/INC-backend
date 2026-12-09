@@ -120,7 +120,7 @@ Si alguno es distinto, Talento Humano debe adjuntar un PDF que soporte los cambi
 
 Si todos los datos son iguales a los de la requisición, el PDF no es obligatorio.
 
-El PDF se guarda en `uploads/human-talent/hiring-confirmations` y se muestra en el detalle de la requisición al ADMIN, a quien registró la confirmación y a los aprobadores de Talento Humano.
+El PDF se guarda en `uploads/human-talent/hiring-confirmations` y se muestra en el detalle de la requisición al ADMIN y a los usuarios que tienen activo alguno de los cargos del flujo de Talento Humano de la confirmación.
 
 ---
 

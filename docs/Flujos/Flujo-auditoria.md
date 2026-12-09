@@ -10,7 +10,7 @@ La auditoría registra en el modelo `AuditLog` cada acción importante que reali
 * Nunca se guardan contraseñas ni archivos: la descripción solo dice, por ejemplo, `Restableció la contraseña de María Pérez`.
 * Un intento fallido de inicio de sesión no se enlaza al dueño del correo, porque pudo hacerlo otra persona. Se guarda el correo escrito en `actorEmail` y la cuenta en `entityId`.
 * Un cambio sin diferencia (por ejemplo, guardar el mismo rol o el mismo estado) no genera registro.
-* La consulta devuelve como máximo 500 registros (`AUDIT_LOG_QUERY_LIMIT`), junto con el total que cumple los filtros.
+* La consulta devuelve una página de registros (`page` y `pageSize`), junto con el total que cumple los filtros. Ver `Flujo-paginacion.md`.
 
 ## 2. Cómo se crean los registros
 

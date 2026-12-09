@@ -6,6 +6,10 @@ import {
     markAllNotificationsAsReadService,
     markNotificationAsReadService,
 } from "../../services/notifications/notification.service.js";
+import {
+    getQueryText,
+    parseCursorPagination,
+} from "../../helpers/common/pagination.helper.js";
 
 // Obtiene las notificaciones del usuario autenticado
 export const getNotificationsController = async (
@@ -21,11 +25,34 @@ export const getNotificationsController = async (
             });
         }
 
-        const notifications = await getUserNotificationsService(userId);
+        const pagination = parseCursorPagination(req.query);
+
+        if (!pagination) {
+            return res.status(400).json({
+                message: "Los datos de paginación no son válidos",
+            });
+        }
+
+        // unread=true trae solo las notificaciones no leídas.
+        const unread = getQueryText(req.query.unread);
+
+        if (unread && unread !== "true" && unread !== "false") {
+            return res.status(400).json({
+                message: "El filtro de no leídas no es válido",
+            });
+        }
+
+        const result = await getUserNotificationsService(
+            userId,
+            {
+                onlyUnread: unread === "true",
+            },
+            pagination
+        );
 
         return res.status(200).json({
             message: "Notificaciones obtenidas correctamente.",
-            notifications,
+            ...result,
         });
     } catch (error) {
         console.log(error);

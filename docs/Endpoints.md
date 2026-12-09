@@ -523,9 +523,15 @@ AGENT
 GET /api/users
 ```
 
+## Ejemplo
+
+```http
+GET /api/users?page=1&pageSize=10&role=AGENT&status=ACTIVE
+```
+
 ## Descripción
 
-Endpoint privado encargado de obtener todos los usuarios registrados en el sistema.
+Endpoint privado encargado de obtener una página de los usuarios registrados en el sistema, del más reciente al más antiguo.
 
 Esta ruta permite al administrador visualizar los usuarios existentes, su rol actual y el cargo activo de cada uno.
 
@@ -546,6 +552,18 @@ Authorization: Bearer TOKEN_ADMIN
 ## Acceso permitido
 
 * ADMIN
+
+---
+
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `page` | Number | Número de página, empezando en `1`. Por defecto `1` |
+| `pageSize` | Number | Cantidad de usuarios por página. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `search` | String | Texto a buscar en el nombre, el correo o el cargo activo. Máximo 100 caracteres |
+| `role` | String | Rol: `ADMIN`, `AGENT` o `USER` |
+| `status` | String | `ACTIVE` (activos) o `INACTIVE` (desactivados) |
 
 ---
 
@@ -583,9 +601,34 @@ Authorization: Bearer TOKEN_ADMIN
       "deactivatedAt": null,
       "currentPosition": null
     }
-  ]
+  ],
+  "total": 2,
+  "page": 1,
+  "pageSize": 10
 }
 ```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de usuarios que cumplen los filtros. Sirve para calcular cuántas páginas hay |
+| `page` | Página que se devolvió |
+| `pageSize` | Cantidad de usuarios por página que se usó |
+
+---
+
+## Respuesta si un filtro no es válido
+
+```json
+{
+  "message": "El rol no es válido"
+}
+```
+
+Mensajes posibles:
+
+* `Los datos de paginación no son válidos`
+* `El rol no es válido`
+* `El estado no es válido`
 
 ---
 
@@ -605,6 +648,68 @@ Authorization: Bearer TOKEN_ADMIN
 {
   "message": "Tu sesión expiró. Inicia sesión nuevamente.",
   "code": "TOKEN_EXPIRED"
+}
+```
+
+---
+
+## Respuesta en caso de error
+
+```json
+{
+  "message": "Error al obtener los usuarios"
+}
+```
+
+---
+
+# Obtener lista corta de usuarios
+
+## Endpoint protegido para ADMIN
+
+```http
+GET /api/users/options
+```
+
+## Descripción
+
+Endpoint privado que devuelve todos los usuarios con solo su id, nombre y correo, ordenados por nombre.
+
+Se usa en las listas desplegables donde hay que elegir un usuario, por ejemplo el filtro "Usuario" de la auditoría. No se pagina, porque la lista debe tener todos los usuarios para poder buscar entre ellos.
+
+---
+
+## Header requerido
+
+```http
+Authorization: Bearer TOKEN_ADMIN
+```
+
+---
+
+## Acceso permitido
+
+* ADMIN
+
+---
+
+## Respuesta exitosa
+
+```json
+{
+  "message": "Usuarios obtenidos correctamente",
+  "users": [
+    {
+      "id": 1,
+      "name": "Juan",
+      "email": "juan@gmail.com"
+    },
+    {
+      "id": 5,
+      "name": "María Pérez",
+      "email": "maria@gmail.com"
+    }
+  ]
 }
 ```
 
@@ -4636,9 +4741,15 @@ CANDIDATE_TECHNICAL_EVALUATION_CONFIRMED
 GET /api/notifications
 ```
 
+## Ejemplo
+
+```http
+GET /api/notifications?limit=20&unread=true
+```
+
 ## Descripción
 
-Endpoint encargado de obtener todas las notificaciones del usuario autenticado.
+Endpoint encargado de obtener por bloques las notificaciones del usuario autenticado, de la más reciente a la más antigua.
 
 Cada usuario solo puede consultar sus propias notificaciones.
 
@@ -4662,6 +4773,16 @@ AGENT
 
 ---
 
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `limit` | Number | Cantidad de notificaciones por bloque. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `cursor` | Number | Valor de `nextCursor` de la respuesta anterior. Si no se envía, llega el primer bloque |
+| `unread` | String | `true` para traer solo las notificaciones no leídas |
+
+---
+
 ## Respuesta exitosa
 
 ```json
@@ -4678,9 +4799,18 @@ AGENT
       "pqrId": 10,
       "createdAt": "2026-06-03T15:30:00.000Z"
     }
-  ]
+  ],
+  "total": 35,
+  "hasMore": true,
+  "nextCursor": 1
 }
 ```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de notificaciones que cumplen el filtro |
+| `hasMore` | `true` si quedan más notificaciones por cargar |
+| `nextCursor` | Valor que se envía en `cursor` para pedir el siguiente bloque. Es `null` cuando no quedan más |
 
 ---
 
@@ -4689,9 +4819,27 @@ AGENT
 ```json
 {
   "message": "Notificaciones obtenidas correctamente.",
-  "notifications": []
+  "notifications": [],
+  "total": 0,
+  "hasMore": false,
+  "nextCursor": null
 }
 ```
+
+---
+
+## Respuesta si un filtro no es válido
+
+```json
+{
+  "message": "Los datos de paginación no son válidos"
+}
+```
+
+Mensajes posibles:
+
+* `Los datos de paginación no son válidos`
+* `El filtro de no leídas no es válido`
 
 ---
 
@@ -7492,11 +7640,17 @@ Cuando `contractType` es `PRACTICANTE`, se debe enviar el tipo de practicante.
 GET /api/human-talent/requisitions
 ```
 
+## Ejemplo
+
+```http
+GET /api/human-talent/requisitions?limit=20&status=EN_APROBACION&minSalary=2000000
+```
+
 ## Descripción
 
 Endpoint privado encargado de obtener el listado de requisiciones de personal visibles para el usuario autenticado.
 
-Las requisiciones se devuelven ordenadas desde la más reciente hasta la más antigua.
+Las requisiciones se devuelven por bloques, ordenadas desde la más reciente hasta la más antigua.
 
 Reglas principales:
 
@@ -7527,6 +7681,23 @@ AGENT
 ```
 
 El acceso real depende de la relación del usuario con la requisición o con el flujo de aprobación.
+
+---
+
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `limit` | Number | Cantidad de requisiciones por bloque. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `cursor` | Number | Valor de `nextCursor` de la respuesta anterior. Si no se envía, llega el primer bloque |
+| `search` | String | Texto a buscar en el nombre o código del área, el nombre del solicitante o la ciudad. Máximo 100 caracteres |
+| `status` | String | Estado de la requisición. `EN_APROBACION` incluye también `PENDIENTE_APROBACION` |
+| `dateFrom` | String | Fecha inicial de la solicitud en formato `AAAA-MM-DD`. Incluye todo el día |
+| `dateTo` | String | Fecha final de la solicitud en formato `AAAA-MM-DD`. Incluye todo el día |
+| `minSalary` | Number | Salario propuesto mínimo |
+| `maxSalary` | Number | Salario propuesto máximo |
+
+Las fechas se interpretan en hora de Colombia (`-05:00`).
 
 ---
 
@@ -7579,9 +7750,18 @@ El acceso real depende de la relación del usuario con la requisición o con el 
         "signatureUrl": "/uploads/signatures/signature-1780612884091.png"
       }
     }
-  ]
+  ],
+  "total": 45,
+  "hasMore": true,
+  "nextCursor": 21
 }
 ```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de requisiciones visibles que cumplen los filtros |
+| `hasMore` | `true` si quedan más requisiciones por cargar |
+| `nextCursor` | Valor que se envía en `cursor` para pedir el siguiente bloque. Es `null` cuando no quedan más |
 
 ---
 
@@ -7590,9 +7770,31 @@ El acceso real depende de la relación del usuario con la requisición o con el 
 ```json
 {
   "message": "Requisiciones de personal obtenidas correctamente",
-  "requisitions": []
+  "requisitions": [],
+  "total": 0,
+  "hasMore": false,
+  "nextCursor": null
 }
 ```
+
+---
+
+## Respuesta si un filtro no es válido
+
+```json
+{
+  "message": "El estado no es válido"
+}
+```
+
+Mensajes posibles:
+
+* `Los datos de paginación no son válidos`
+* `El estado no es válido`
+* `Las fechas deben tener el formato AAAA-MM-DD`
+* `La fecha inicial no puede ser mayor que la fecha final`
+* `El salario debe ser un número válido`
+* `El salario mínimo no puede ser mayor que el salario máximo`
 
 ---
 
@@ -13127,9 +13329,15 @@ GET /api/human-talent/candidate-validations/:candidateId
 GET /api/human-talent/candidate-validations
 ```
 
+## Ejemplo
+
+```http
+GET /api/human-talent/candidate-validations?page=1&pageSize=10&search=Carlos
+```
+
 ## Descripción
 
-Endpoint privado encargado de obtener los candidatos preseleccionados disponibles en el módulo **Validación de cargo y postulante**.
+Endpoint privado encargado de obtener una página de los candidatos preseleccionados disponibles en el módulo **Validación de cargo y postulante**, del más reciente al más antiguo.
 
 Solo se incluyen candidatos que:
 
@@ -13146,6 +13354,14 @@ Pueden consultar las validaciones:
 - **Jefe de Talento Humano:** puede consultar todos los candidatos preseleccionados.
 - **ADMIN:** puede consultar todos los candidatos preseleccionados.
 - **Creador autorizado de requisiciones:** puede consultar únicamente los candidatos pertenecientes a las requisiciones que él mismo creó.
+
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `page` | Number | Número de página, empezando en `1`. Por defecto `1` |
+| `pageSize` | Number | Cantidad de candidatos por página. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `search` | String | Texto a buscar en el nombre, el número o tipo de identificación, el cargo o el área. Máximo 100 caracteres |
 
 ## Estados calculados
 
@@ -13223,7 +13439,24 @@ EVALUACION_COMPETENCIAS_COMPLETADA
       "validationStatus": "EVALUACION_TECNICA_PENDIENTE_APROBACION"
     }
   ],
+  "total": 12,
+  "page": 1,
+  "pageSize": 10,
   "canManageValidation": true
+}
+```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de candidatos que cumplen la búsqueda. Sirve para calcular cuántas páginas hay |
+| `page` | Página que se devolvió |
+| `pageSize` | Cantidad de candidatos por página que se usó |
+
+## Respuesta si la paginación no es válida
+
+```json
+{
+  "message": "Los datos de paginación no son válidos"
 }
 ```
 
@@ -13594,14 +13827,14 @@ GET /api/audit-logs
 ## Ejemplo
 
 ```http
-GET /api/audit-logs?module=USERS&dateFrom=2026-11-01&dateTo=2026-11-19
+GET /api/audit-logs?page=1&pageSize=10&module=USERS&dateFrom=2026-11-01&dateTo=2026-11-19
 ```
 
 ## Descripción
 
 Endpoint privado encargado de consultar los registros de la auditoría, del más reciente al más antiguo.
 
-Devuelve como máximo 500 registros y el total de registros que cumplen los filtros.
+Devuelve una página de registros y el total de registros que cumplen los filtros.
 
 No requiere body.
 
@@ -13631,6 +13864,8 @@ Authorization: Bearer TOKEN_ADMIN
 | `search` | String | Texto a buscar en el nombre, el correo o la descripción. Máximo 100 caracteres |
 | `dateFrom` | String | Fecha inicial en formato `AAAA-MM-DD`. Incluye todo el día |
 | `dateTo` | String | Fecha final en formato `AAAA-MM-DD`. Incluye todo el día |
+| `page` | Number | Número de página, empezando en `1`. Por defecto `1` |
+| `pageSize` | Number | Cantidad de registros por página. Por defecto `20`. Si se envía más de `50`, se usan `50` |
 
 Las fechas se interpretan en hora de Colombia (`-05:00`).
 
@@ -13669,11 +13904,26 @@ Las fechas se interpretan en hora de Colombia (`-05:00`).
     }
   ],
   "total": 2,
-  "limit": 500
+  "page": 1,
+  "pageSize": 10
 }
 ```
 
-`total` indica cuántos registros cumplen los filtros. Si es mayor que la cantidad de registros recibidos, hay más de 500 y se deben usar los filtros para acotar la consulta.
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de registros que cumplen los filtros. Sirve para calcular cuántas páginas hay |
+| `page` | Página que se devolvió |
+| `pageSize` | Cantidad de registros por página que se usó |
+
+---
+
+## Respuesta si la paginación no es válida
+
+```json
+{
+  "message": "Los datos de paginación no son válidos"
+}
+```
 
 ---
 
@@ -13742,7 +13992,8 @@ Las fechas se interpretan en hora de Colombia (`-05:00`).
 | Método | Endpoint                                                                                                                                    | Descripción                                                | Acceso                                                          |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------- |
 | GET    | /api/health                                                                                                                                 | Verifica el funcionamiento de la API                       | Público                                                         |
-| GET    | /api/users                                                                                                                                  | Obtiene todos los usuarios registrados                     | ADMIN                                                           |
+| GET    | /api/users                                                                                                                                  | Obtiene una página de los usuarios registrados             | ADMIN                                                           |
+| GET    | /api/users/options | Lista corta de todos los usuarios para listas desplegables | ADMIN |
 | GET    | /api/users/agents                                                                                                                           | Obtiene únicamente los usuarios con rol AGENT              | ADMIN                                                           |
 | PATCH  | /api/users/:id/role                                                                                                                         | Cambia el rol de un usuario                                | ADMIN                                                           |
 | PATCH  | /api/users/:id/password                                                                                                                     | Restablece la contraseña de un usuario                     | ADMIN                                                           |
@@ -13817,7 +14068,7 @@ Las fechas se interpretan en hora de Colombia (`-05:00`).
 | PATCH  | /api/human-talent/candidate-validations/:candidateId/technical-evaluation                                                                             | Guarda las calificaciones de la Evaluación Técnica        | Analista de Talento Humano                                      |
 | PATCH  | /api/human-talent/candidate-validations/:candidateId/technical-evaluation/approve                                                                     | Confirma la Evaluación Técnica y determina si continúa    | Exclusivamente el usuario creador de la requisición             |
 | PATCH  | /api/human-talent/candidate-validations/:candidateId/competency-evaluation | Completa la evaluación de competencias Fase 5 | Analista de Talento Humano |
-| GET    | /api/audit-logs | Consulta los registros de la auditoría (máximo 500) | ADMIN |
+| GET    | /api/audit-logs | Consulta los registros de la auditoría por páginas | ADMIN |
 
 ---
 

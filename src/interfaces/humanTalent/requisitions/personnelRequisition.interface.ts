@@ -1,4 +1,5 @@
 import type {
+  PersonnelRequisitionStatus,
   ApprovalDecision,
   ContractType,
   DirectContractType,
@@ -67,4 +68,13 @@ export interface RequisitionApprovalFlowStep {
   approverPositionId: number;
   approverAssignmentId: number | null;
   approverUserId: number | null;
+}
+// Filtros del listado de requisiciones de personal.
+export interface PersonnelRequisitionListFilters {
+  search?: string | undefined;
+  status?: PersonnelRequisitionStatus | undefined;
+  dateFrom?: string | undefined;
+  dateTo?: string | undefined;
+  minSalary?: number | undefined;
+  maxSalary?: number | undefined;
 }

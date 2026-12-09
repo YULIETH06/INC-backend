@@ -4,10 +4,11 @@ import {
 
 import {
   getUsers,
+  getUserOptions,
   getAgents,
   updateUserRole,
   resetUserPassword,
-    getUserSignatureController,
+  getUserSignatureController,
   uploadUserSignatureController,
 } from "../../controllers/users/user.controller.js";
 
@@ -42,6 +43,14 @@ router.get(
   authMiddleware,
   roleMiddleware(["ADMIN"]),
   getUsers
+);
+
+// Lista corta de todos los usuarios (id, nombre y correo) para listas desplegables.
+router.get(
+  "/options",
+  authMiddleware,
+  roleMiddleware(["ADMIN"]),
+  getUserOptions
 );
 
 router.get(

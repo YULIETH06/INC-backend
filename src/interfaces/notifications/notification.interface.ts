@@ -8,3 +8,8 @@ export interface CreateNotificationData {
   pqrId?: number;
   personnelRequisitionId?: number;
 }
+
+// Filtros del listado de notificaciones del usuario.
+export interface NotificationListFilters {
+  onlyUnread: boolean;
+}
