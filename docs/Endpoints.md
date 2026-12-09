@@ -13691,14 +13691,14 @@ GET /api/audit-logs
 ## Ejemplo
 
 ```http
-GET /api/audit-logs?module=USERS&dateFrom=2026-11-01&dateTo=2026-11-19
+GET /api/audit-logs?page=1&pageSize=10&module=USERS&dateFrom=2026-11-01&dateTo=2026-11-19
 ```
 
 ## Descripción
 
 Endpoint privado encargado de consultar los registros de la auditoría, del más reciente al más antiguo.
 
-Devuelve como máximo 500 registros y el total de registros que cumplen los filtros.
+Devuelve una página de registros y el total de registros que cumplen los filtros.
 
 No requiere body.
 
@@ -13728,6 +13728,8 @@ Authorization: Bearer TOKEN_ADMIN
 | `search` | String | Texto a buscar en el nombre, el correo o la descripción. Máximo 100 caracteres |
 | `dateFrom` | String | Fecha inicial en formato `AAAA-MM-DD`. Incluye todo el día |
 | `dateTo` | String | Fecha final en formato `AAAA-MM-DD`. Incluye todo el día |
+| `page` | Number | Número de página, empezando en `1`. Por defecto `1` |
+| `pageSize` | Number | Cantidad de registros por página. Por defecto `20`. Si se envía más de `50`, se usan `50` |
 
 Las fechas se interpretan en hora de Colombia (`-05:00`).
 
@@ -13766,11 +13768,26 @@ Las fechas se interpretan en hora de Colombia (`-05:00`).
     }
   ],
   "total": 2,
-  "limit": 500
+  "page": 1,
+  "pageSize": 10
 }
 ```
 
-`total` indica cuántos registros cumplen los filtros. Si es mayor que la cantidad de registros recibidos, hay más de 500 y se deben usar los filtros para acotar la consulta.
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de registros que cumplen los filtros. Sirve para calcular cuántas páginas hay |
+| `page` | Página que se devolvió |
+| `pageSize` | Cantidad de registros por página que se usó |
+
+---
+
+## Respuesta si la paginación no es válida
+
+```json
+{
+  "message": "Los datos de paginación no son válidos"
+}
+```
 
 ---
 
@@ -13914,7 +13931,7 @@ Las fechas se interpretan en hora de Colombia (`-05:00`).
 | PATCH  | /api/human-talent/candidate-validations/:candidateId/technical-evaluation                                                                             | Guarda las calificaciones de la Evaluación Técnica        | Analista de Talento Humano                                      |
 | PATCH  | /api/human-talent/candidate-validations/:candidateId/technical-evaluation/approve                                                                     | Confirma la Evaluación Técnica y determina si continúa    | Exclusivamente el usuario creador de la requisición             |
 | PATCH  | /api/human-talent/candidate-validations/:candidateId/competency-evaluation | Completa la evaluación de competencias Fase 5 | Analista de Talento Humano |
-| GET    | /api/audit-logs | Consulta los registros de la auditoría (máximo 500) | ADMIN |
+| GET    | /api/audit-logs | Consulta los registros de la auditoría por páginas | ADMIN |
 
 ---
 

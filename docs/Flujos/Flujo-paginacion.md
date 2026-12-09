@@ -57,3 +57,20 @@ Como la lista llega por bloques, las tarjetas de resumen ya no se pueden calcula
 | `GET /api/pqrs/agent/summary` | PQR del agente | Disponibles, asignadas, en seguimiento y cerradas |
 
 Los resúmenes no usan los filtros de la pantalla: siempre muestran los totales generales.
+
+## 5. Tablas con números de página
+
+Las tablas (por ahora, la auditoría) no usan scroll infinito sino números de página: el usuario puede ir a la página 1, 2, 3... Por eso usan otra forma de paginar:
+
+* El frontend envía `page` (número de página, empezando en `1`) y `pageSize` (registros por página).
+* El backend salta los registros de las páginas anteriores (`skip = (page - 1) * pageSize`) y trae solo los de la página pedida (`take = pageSize`).
+* La respuesta incluye el `total`, para que la tabla sepa cuántas páginas hay.
+* `pageSize` es `20` por defecto y como máximo `50`.
+* Si `page` o `pageSize` no son números enteros mayores que cero, se responde `400` con `Los datos de paginación no son válidos`.
+* Al cambiar un filtro o la búsqueda, el frontend vuelve a la página 1.
+
+| Endpoint | Pantalla |
+| -------- | -------- |
+| `GET /api/audit-logs` | Auditoría |
+
+La función del helper es `parseOffsetPagination(query)`: lee `page` y `pageSize` y devuelve `null` si alguno no es válido.

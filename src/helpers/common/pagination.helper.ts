@@ -18,6 +18,12 @@ export interface CursorPagination {
     limit: number;
 }
 
+// Datos de paginación por números de página (tablas).
+export interface OffsetPagination {
+    page: number;
+    pageSize: number;
+}
+
 // Lee un texto del query. Devuelve undefined si no llegó o está vacío.
 export const getQueryText = (
     value: unknown
@@ -63,6 +69,37 @@ export const parseCursorPagination = (
     return {
         cursor,
         limit: Math.min(limit, MAX_PAGE_SIZE),
+    };
+};
+
+// Lee el número de página y la cantidad de registros por página.
+// Se usa en las tablas con números de página.
+export const parseOffsetPagination = (
+    query: Record<string, unknown>
+): OffsetPagination | null => {
+    const pageText = getQueryText(query.page);
+    const pageSizeText = getQueryText(query.pageSize);
+
+    const page = pageText
+        ? Number(pageText)
+        : 1;
+
+    const pageSize = pageSizeText
+        ? Number(pageSizeText)
+        : DEFAULT_PAGE_SIZE;
+
+    if (
+        !Number.isInteger(page) ||
+        page <= 0 ||
+        !Number.isInteger(pageSize) ||
+        pageSize <= 0
+    ) {
+        return null;
+    }
+
+    return {
+        page,
+        pageSize: Math.min(pageSize, MAX_PAGE_SIZE),
     };
 };
 

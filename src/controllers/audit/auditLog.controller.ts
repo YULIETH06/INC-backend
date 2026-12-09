@@ -20,6 +20,11 @@ import {
     getAuditLogsService,
 } from "../../services/audit/auditLog.service.js";
 
+import {
+    getQueryText,
+    parseOffsetPagination,
+} from "../../helpers/common/pagination.helper.js";
+
 // Valores permitidos para los filtros.
 const validModules: string[] = Object.values(AUDIT_MODULES);
 const validActions: string[] = Object.values(AUDIT_ACTIONS);
@@ -27,25 +32,20 @@ const validActions: string[] = Object.values(AUDIT_ACTIONS);
 // Formato de fecha esperado: AAAA-MM-DD.
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-// Lee un texto del query. Devuelve undefined si no llegó o está vacío.
-const getQueryText = (
-    value: unknown
-): string | undefined => {
-    if (typeof value !== "string") {
-        return undefined;
-    }
-
-    const cleanValue = value.trim();
-
-    return cleanValue || undefined;
-};
-
 // Consulta los registros de la auditoría. Endpoint usado por ADMIN.
 export const getAuditLogs = async (
     req: AuthRequest,
     res: Response
 ) => {
     try {
+        const pagination = parseOffsetPagination(req.query);
+
+        if (!pagination) {
+            return res.status(400).json({
+                message: "Los datos de paginación no son válidos",
+            });
+        }
+
         const module = getQueryText(req.query.module);
         const action = getQueryText(req.query.action);
         const search = getQueryText(req.query.search);
@@ -100,7 +100,7 @@ export const getAuditLogs = async (
             search: search?.slice(0, 100),
             dateFrom,
             dateTo,
-        });
+        }, pagination);
 
         return res.status(200).json(result);
     } catch (error) {

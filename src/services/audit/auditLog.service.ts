@@ -2,22 +2,23 @@ import type { Prisma } from "@prisma/client";
 
 import prisma from "../../config/client.js";
 
-import {
-    AUDIT_LOG_QUERY_LIMIT,
-} from "../../constants/audit/auditLog.constants.js";
-
 import type {
     AuditLogFilters,
 } from "../../interfaces/audit/auditLog.interface.js";
+
+import type {
+    OffsetPagination,
+} from "../../helpers/common/pagination.helper.js";
 
 // Zona horaria del sistema, para que las fechas del filtro
 // se interpreten como días de Colombia.
 const TIME_ZONE_OFFSET = "-05:00";
 
-// Consulta los registros de la auditoría, del más reciente al más antiguo.
-// Devuelve como máximo AUDIT_LOG_QUERY_LIMIT registros y el total que cumple los filtros.
+// Consulta una página de los registros de la auditoría,
+// del más reciente al más antiguo, y el total que cumple los filtros.
 export const getAuditLogsService = async (
-    filters: AuditLogFilters
+    filters: AuditLogFilters,
+    pagination: OffsetPagination
 ) => {
     const where: Prisma.AuditLogWhereInput = {};
 
@@ -82,7 +83,10 @@ export const getAuditLogsService = async (
                     id: "desc",
                 },
             ],
-            take: AUDIT_LOG_QUERY_LIMIT,
+            // Salta los registros de las páginas anteriores
+            // y trae solo los de la página pedida.
+            skip: (pagination.page - 1) * pagination.pageSize,
+            take: pagination.pageSize,
             select: {
                 id: true,
                 actorUserId: true,
@@ -105,6 +109,7 @@ export const getAuditLogsService = async (
     return {
         logs,
         total,
-        limit: AUDIT_LOG_QUERY_LIMIT,
+        page: pagination.page,
+        pageSize: pagination.pageSize,
     };
 };
