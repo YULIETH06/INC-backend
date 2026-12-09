@@ -13329,9 +13329,15 @@ GET /api/human-talent/candidate-validations/:candidateId
 GET /api/human-talent/candidate-validations
 ```
 
+## Ejemplo
+
+```http
+GET /api/human-talent/candidate-validations?page=1&pageSize=10&search=Carlos
+```
+
 ## Descripción
 
-Endpoint privado encargado de obtener los candidatos preseleccionados disponibles en el módulo **Validación de cargo y postulante**.
+Endpoint privado encargado de obtener una página de los candidatos preseleccionados disponibles en el módulo **Validación de cargo y postulante**, del más reciente al más antiguo.
 
 Solo se incluyen candidatos que:
 
@@ -13348,6 +13354,14 @@ Pueden consultar las validaciones:
 - **Jefe de Talento Humano:** puede consultar todos los candidatos preseleccionados.
 - **ADMIN:** puede consultar todos los candidatos preseleccionados.
 - **Creador autorizado de requisiciones:** puede consultar únicamente los candidatos pertenecientes a las requisiciones que él mismo creó.
+
+## Parámetros opcionales (query)
+
+| Parámetro | Tipo | Descripción |
+| --------- | ---- | ----------- |
+| `page` | Number | Número de página, empezando en `1`. Por defecto `1` |
+| `pageSize` | Number | Cantidad de candidatos por página. Por defecto `20`. Si se envía más de `50`, se usan `50` |
+| `search` | String | Texto a buscar en el nombre, el número o tipo de identificación, el cargo o el área. Máximo 100 caracteres |
 
 ## Estados calculados
 
@@ -13425,7 +13439,24 @@ EVALUACION_COMPETENCIAS_COMPLETADA
       "validationStatus": "EVALUACION_TECNICA_PENDIENTE_APROBACION"
     }
   ],
+  "total": 12,
+  "page": 1,
+  "pageSize": 10,
   "canManageValidation": true
+}
+```
+
+| Campo | Descripción |
+| ----- | ----------- |
+| `total` | Cantidad total de candidatos que cumplen la búsqueda. Sirve para calcular cuántas páginas hay |
+| `page` | Página que se devolvió |
+| `pageSize` | Cantidad de candidatos por página que se usó |
+
+## Respuesta si la paginación no es válida
+
+```json
+{
+  "message": "Los datos de paginación no son válidos"
 }
 ```
 

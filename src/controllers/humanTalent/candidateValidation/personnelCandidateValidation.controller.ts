@@ -27,6 +27,11 @@ import {
     removeUploadedFile,
 } from "../../../helpers/common/file.helper.js";
 
+import {
+    getQueryText,
+    parseOffsetPagination,
+} from "../../../helpers/common/pagination.helper.js";
+
 // Inicia la validación de cargo y postulante.
 export const createPersonnelCandidateValidation = async (
     req: AuthRequest,
@@ -802,9 +807,24 @@ export const getPersonnelCandidateValidations = async (
             });
         }
 
+        const pagination =
+            parseOffsetPagination(req.query);
+
+        if (!pagination) {
+            return res.status(400).json({
+                message:
+                    "Los datos de paginación no son válidos",
+            });
+        }
+
+        const search =
+            getQueryText(req.query.search)?.slice(0, 100);
+
         const result =
             await getPersonnelCandidateValidationsService(
-                req.user
+                req.user,
+                search,
+                pagination
             );
 
         return res.status(200).json({

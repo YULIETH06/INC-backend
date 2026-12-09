@@ -1,4 +1,12 @@
+import type {
+    Prisma,
+} from "@prisma/client";
+
 import prisma from "../../../config/client.js";
+
+import type {
+    OffsetPagination,
+} from "../../../helpers/common/pagination.helper.js";
 
 import type {
     PersonnelCandidateAuthenticatedUser,
@@ -14,9 +22,68 @@ import {
     isRequisitionOwner,
 } from "../../../helpers/humanTalent/requisitions/requisitionOwner.helper.js";
 
-// Obtiene los candidatos preseleccionados disponibles para validación de cargo y postulante.
+// Busca por nombre, identificación, tipo de identificación, cargo o área.
+const buildCandidateSearchWhere = (
+    search: string | undefined
+): Prisma.PersonnelRequisitionCandidateWhereInput => {
+    if (!search) {
+        return {};
+    }
+
+    return {
+        OR: [
+            {
+                name: {
+                    contains: search,
+                },
+            },
+            {
+                identificationNumber: {
+                    contains: search,
+                },
+            },
+            {
+                identificationType: {
+                    code: {
+                        contains: search,
+                    },
+                },
+            },
+            {
+                identificationType: {
+                    name: {
+                        contains: search,
+                    },
+                },
+            },
+            {
+                requisition: {
+                    position: {
+                        name: {
+                            contains: search,
+                        },
+                    },
+                },
+            },
+            {
+                requisition: {
+                    department: {
+                        name: {
+                            contains: search,
+                        },
+                    },
+                },
+            },
+        ],
+    };
+};
+
+// Obtiene una página de los candidatos preseleccionados disponibles
+// para validación de cargo y postulante, y el total que cumple la búsqueda.
 export const getPersonnelCandidateValidationsService = async (
-    authenticatedUser: PersonnelCandidateAuthenticatedUser
+    authenticatedUser: PersonnelCandidateAuthenticatedUser,
+    search: string | undefined,
+    pagination: OffsetPagination
 ) => {
     const access =
         await validatePersonnelCandidateValidationAccess(
@@ -25,9 +92,10 @@ export const getPersonnelCandidateValidationsService = async (
             authenticatedUser.role
         );
 
-    const candidates =
-        await prisma.personnelRequisitionCandidate.findMany({
-            where: {
+    // Candidatos que el usuario puede ver, más la búsqueda.
+    const where: Prisma.PersonnelRequisitionCandidateWhereInput = {
+        AND: [
+            {
                 isPreselected: true,
                 requisition: {
                     status: "APROBADA",
@@ -47,6 +115,13 @@ export const getPersonnelCandidateValidationsService = async (
                     ),
                 },
             },
+            buildCandidateSearchWhere(search),
+        ],
+    };
+
+    const [candidates, total] = await Promise.all([
+        prisma.personnelRequisitionCandidate.findMany({
+            where,
             select: {
                 id: true,
                 requisitionId: true,
@@ -111,10 +186,23 @@ export const getPersonnelCandidateValidationsService = async (
                 },
             },
 
-            orderBy: {
-                createdAt: "desc",
-            },
-        });
+            orderBy: [
+                {
+                    createdAt: "desc",
+                },
+                {
+                    id: "desc",
+                },
+            ],
+
+            // Salta los candidatos de las páginas anteriores y trae solo los de la página pedida.
+            skip: (pagination.page - 1) * pagination.pageSize,
+            take: pagination.pageSize,
+        }),
+        prisma.personnelRequisitionCandidate.count({
+            where,
+        }),
+    ]);
 
     const formattedCandidates =
         candidates.map(
@@ -196,6 +284,10 @@ export const getPersonnelCandidateValidationsService = async (
     return {
         candidates:
             formattedCandidates,
+
+        total,
+        page: pagination.page,
+        pageSize: pagination.pageSize,
 
         canManageValidation:
             access.canManageValidation,
