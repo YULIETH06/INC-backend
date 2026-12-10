@@ -1525,6 +1525,7 @@ Mientras `PersonnelCandidateCompetencyValidation` registra el resultado individu
 | performedById | Int | Usuario que realizó el cierre de la fase |
 | candidateValidation | PersonnelCandidateValidation | Validación general del candidato |
 | performedBy | User | Usuario que realizó la validación |
+| evidences | PersonnelCandidateCompetencyEvidence[] | PDF que soportan las pruebas psicotécnicas y la evaluación de competencias |
 | createdAt | DateTime | Fecha de creación |
 | updatedAt | DateTime | Fecha de última actualización |
 
@@ -1535,6 +1536,36 @@ Mientras `PersonnelCandidateCompetencyValidation` registra el resultado individu
 ```
 
 Garantiza que cada candidato tenga como máximo un registro de cierre general de la evaluación de competencias.
+
+---
+
+# Modelo PersonnelCandidateCompetencyEvidence
+
+## Descripción
+
+El modelo `PersonnelCandidateCompetencyEvidence` guarda los PDF que soportan las pruebas psicotécnicas y la evaluación de competencias registradas en la Fase 5. Los PDF quedan ligados a la evaluación de la fase, no a una prueba en particular. Una evaluación puede tener uno o varios PDF.
+
+## Campos principales
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| id | Int | Identificador único del PDF |
+| competencyEvaluationId | Int | Evaluación de competencias a la que pertenece |
+| originalName | String | Nombre original del archivo. Máximo 255 caracteres |
+| fileName | String | Nombre con el que se guardó en el servidor. Máximo 255 caracteres |
+| fileUrl | String | Ruta pública del PDF. Máximo 500 caracteres |
+| mimeType | String | Tipo de archivo. Máximo 100 caracteres |
+| fileSize | Int | Tamaño del archivo en bytes |
+| uploadedAt | DateTime | Fecha en que se subió el PDF |
+| competencyEvaluation | PersonnelCandidateCompetencyEvaluation | Evaluación de competencias a la que pertenece |
+
+## Índices
+
+```prisma
+@@index([competencyEvaluationId])
+```
+
+Al eliminar la evaluación de competencias, se eliminan también sus registros de PDF (`onDelete: Cascade`).
 
 ---
 

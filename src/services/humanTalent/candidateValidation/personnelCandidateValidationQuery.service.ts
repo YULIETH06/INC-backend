@@ -501,6 +501,19 @@ export const getPersonnelCandidateValidationDetailService = async (
                                         name: true,
                                     },
                                 },
+
+                                evidences: {
+                                    select: {
+                                        id: true,
+                                        originalName: true,
+                                        fileUrl: true,
+                                        fileSize: true,
+                                        uploadedAt: true,
+                                    },
+                                    orderBy: {
+                                        id: "asc",
+                                    },
+                                },
                             },
                         },
 

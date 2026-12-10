@@ -12822,6 +12822,7 @@ En una sola petición se registran:
 * La evaluación de todas las competencias del perfil de cargo.
 * El concepto general.
 * El resultado de aptitud del postulante.
+* Los PDF que soportan las pruebas psicotécnicas y la evaluación de competencias (uno o varios).
 
 Si alguna validación falla, no se guarda ningún registro.
 
@@ -12838,6 +12839,7 @@ Al completar la fase, el sistema:
 * Registra las pruebas psicotécnicas.
 * Registra el resultado de cada competencia.
 * Registra el concepto general y si el postulante es apto.
+* Registra los PDF de soporte de las pruebas psicotécnicas y la evaluación de competencias.
 * Guarda automáticamente la fecha de validación.
 * Guarda automáticamente el usuario autenticado que realizó la validación.
 * Actualiza `completedStep` a `5`.
@@ -12848,7 +12850,7 @@ Al completar la fase, el sistema:
 
 ```http
 Authorization: Bearer TOKEN
-Content-Type: application/json
+Content-Type: multipart/form-data
 ```
 
 ---
@@ -12870,6 +12872,15 @@ DPC-TH-0118 — Analista de Talento Humano
 ---
 
 ## Body
+
+El body se envía como `form-data`, porque incluye archivos PDF:
+
+| Key     | Tipo | Descripción |
+| ------- | ---- | ----------- |
+| `data`  | Text | Los datos de la evaluación en formato JSON (ver el ejemplo de abajo) |
+| `files` | File | PDF de soporte de las pruebas psicotécnicas y la evaluación de competencias. Se repite la key `files` una vez por cada PDF. Mínimo uno, sin máximo. Cada PDF de máximo 5 MB |
+
+Contenido del campo `data`:
 
 ```json
 {
@@ -12914,6 +12925,7 @@ DPC-TH-0118 — Analista de Talento Humano
 | `competencyValidations` | Array   | Sí          | Evaluación de todas las competencias del perfil de cargo     |
 | `generalConcept`        | string  | Sí          | Concepto general de la Evaluación de Competencias            |
 | `isSuitable`            | boolean | Sí          | Indica si el postulante es apto para continuar en el proceso |
+| `files`                 | PDF     | Sí          | PDF de soporte de las pruebas psicotécnicas y la evaluación de competencias. Mínimo uno, sin máximo. Se envían fuera de `data`, como archivos |
 
 ### Campos de cada prueba psicotécnica
 
@@ -12928,7 +12940,7 @@ DPC-TH-0118 — Analista de Talento Humano
 | Campo                     | Tipo   | Obligatorio | Descripción                                                          |
 | ------------------------- | ------ | ----------- | -------------------------------------------------------------------- |
 | `competencyDescriptionId` | number | Sí          | Identificador de la competencia configurada en la revisión del cargo |
-| `result`                  | string | Sí          | Resultado de la evaluación: `Destacada` o `Por desarrollar`             |
+| `result`                  | string | Sí          | Resultado de la evaluación: `Detectada` o `Por desarrollar`             |
 
 ---
 
@@ -12964,6 +12976,14 @@ DPC-TH-0118 — Analista de Talento Humano
 
 * Es obligatorio.
 * No puede superar los 500 caracteres.
+
+### PDF de soporte
+
+* Debe adjuntarse por lo menos un PDF.
+* No hay límite de cantidad.
+* Cada archivo debe ser PDF y pesar máximo 5 MB.
+* Se guardan en `uploads/human-talent/competency-evaluations`.
+* Si la petición falla por cualquier motivo, los PDF recibidos se eliminan del servidor.
 
 ---
 
@@ -13013,6 +13033,46 @@ Las pruebas psicotécnicas y las competencias registradas se consultan mediante 
 
 ```http
 GET /api/human-talent/candidate-validations/:candidateId
+```
+
+---
+
+## Respuesta si no se adjunta ningún PDF
+
+```json
+{
+  "message": "Debe adjuntar por lo menos un PDF de soporte de las pruebas psicotécnicas y la evaluación de competencias"
+}
+```
+
+---
+
+## Respuesta si un archivo no es PDF
+
+```json
+{
+  "message": "Los soportes de las pruebas psicotécnicas y la evaluación de competencias deben ser archivos PDF"
+}
+```
+
+---
+
+## Respuesta si un PDF supera los 5 MB
+
+```json
+{
+  "message": "Cada soporte de las pruebas psicotécnicas y la evaluación de competencias no puede superar los 5 MB"
+}
+```
+
+---
+
+## Respuesta si el campo data no es un JSON válido
+
+```json
+{
+  "message": "Los datos de la evaluación no son válidos"
+}
 ```
 
 ---

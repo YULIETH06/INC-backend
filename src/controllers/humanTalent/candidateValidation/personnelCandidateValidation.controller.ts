@@ -25,6 +25,7 @@ import {
 
 import {
     removeUploadedFile,
+    removeUploadedFiles,
 } from "../../../helpers/common/file.helper.js";
 
 import {
@@ -558,8 +559,14 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
     req: AuthRequest,
     res: Response
 ) => {
+    // PDF de soporte de las pruebas psicotécnicas y la evaluación de competencias.
+    const files =
+        (req.files as Express.Multer.File[] | undefined) ?? [];
+
     try {
         if (!req.user) {
+            await removeUploadedFiles(files);
+
             return res.status(401).json({
                 message: "Usuario no autenticado",
             });
@@ -572,12 +579,30 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
             !Number.isInteger(candidateId) ||
             candidateId <= 0
         ) {
+            await removeUploadedFiles(files);
+
             return res.status(400).json({
                 message: "El candidato no es válido",
             });
         }
 
-        const body = req.body ?? {};
+        // La petición llega como form-data porque trae PDF.
+        // Los datos de la evaluación vienen como texto JSON en el campo "data".
+        let body: Record<string, any>;
+
+        try {
+            body =
+                typeof req.body?.data === "string"
+                    ? JSON.parse(req.body.data)
+                    : (req.body ?? {});
+        } catch {
+            await removeUploadedFiles(files);
+
+            return res.status(400).json({
+                message:
+                    "Los datos de la evaluación no son válidos",
+            });
+        }
 
         const {
             psychotechnicalTests,
@@ -591,6 +616,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
             !Array.isArray(psychotechnicalTests) ||
             psychotechnicalTests.length === 0
         ) {
+            await removeUploadedFiles(files);
+
             return res.status(400).json({
                 message:
                     "Debe registrar por lo menos una prueba psicotécnica",
@@ -604,6 +631,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
             const registro = index + 1;
 
             if (typeof test !== "object" || test === null) {
+                await removeUploadedFiles(files);
+
                 return res.status(400).json({
                     message:
                         `La prueba psicotécnica ${registro} no es válida`,
@@ -626,6 +655,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
                     : "";
 
             if (!appliedTest) {
+                await removeUploadedFiles(files);
+
                 return res.status(400).json({
                     message:
                         `La prueba aplicada es obligatoria en el registro ${registro}`,
@@ -633,6 +664,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
             }
 
             if (appliedTest.length > 150) {
+                await removeUploadedFiles(files);
+
                 return res.status(400).json({
                     message:
                         `La prueba aplicada no puede superar los 150 caracteres en el registro ${registro}`,
@@ -640,6 +673,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
             }
 
             if (!evaluationAspects) {
+                await removeUploadedFiles(files);
+
                 return res.status(400).json({
                     message:
                         `Los aspectos a evaluar son obligatorios en el registro ${registro}`,
@@ -647,6 +682,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
             }
 
             if (evaluationAspects.length > 1000) {
+                await removeUploadedFiles(files);
+
                 return res.status(400).json({
                     message:
                         `Los aspectos a evaluar no pueden superar los 1000 caracteres en el registro ${registro}`,
@@ -654,6 +691,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
             }
 
             if (!resultDescription) {
+                await removeUploadedFiles(files);
+
                 return res.status(400).json({
                     message:
                         `La descripción de resultados es obligatoria en el registro ${registro}`,
@@ -661,6 +700,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
             }
 
             if (resultDescription.length > 5000) {
+                await removeUploadedFiles(files);
+
                 return res.status(400).json({
                     message:
                         `La descripción de resultados no puede superar los 5000 caracteres en el registro ${registro}`,
@@ -680,6 +721,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
             !Array.isArray(competencyValidations) ||
             competencyValidations.length === 0
         ) {
+            await removeUploadedFiles(files);
+
             return res.status(400).json({
                 message:
                     "Debe evaluar por lo menos una competencia",
@@ -702,6 +745,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
                 typeof competency !== "object" ||
                 competency === null
             ) {
+                await removeUploadedFiles(files);
+
                 return res.status(400).json({
                     message:
                         `La competencia del registro ${registro} no es válida`,
@@ -715,6 +760,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
                 !Number.isInteger(competencyDescriptionId) ||
                 competencyDescriptionId <= 0
             ) {
+                await removeUploadedFiles(files);
+
                 return res.status(400).json({
                     message:
                         `La competencia del registro ${registro} no es válida`,
@@ -722,6 +769,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
             }
 
             if (!allowedResults.includes(competency.result)) {
+                await removeUploadedFiles(files);
+
                 return res.status(400).json({
                     message:
                         `El resultado de la competencia ${registro} no es válido`,
@@ -743,6 +792,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
                 : "";
 
         if (!generalConcept) {
+            await removeUploadedFiles(files);
+
             return res.status(400).json({
                 message:
                     "El concepto general es obligatorio",
@@ -750,6 +801,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
         }
 
         if (generalConcept.length > 500) {
+            await removeUploadedFiles(files);
+
             return res.status(400).json({
                 message:
                     "El concepto general no puede superar los 500 caracteres",
@@ -757,9 +810,20 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
         }
 
         if (typeof isSuitable !== "boolean") {
+            await removeUploadedFiles(files);
+
             return res.status(400).json({
                 message:
                     "Debe indicar si el postulante es apto para continuar el proceso",
+            });
+        }
+
+        if (files.length === 0) {
+            await removeUploadedFiles(files);
+
+            return res.status(400).json({
+                message:
+                    "Debe adjuntar por lo menos un PDF de soporte de las pruebas psicotécnicas y la evaluación de competencias",
             });
         }
 
@@ -773,6 +837,14 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
                         normalizedCompetencies,
                     generalConcept,
                     isSuitable,
+                    evidences: files.map((file) => ({
+                        originalName: file.originalname,
+                        fileName: file.filename,
+                        fileUrl:
+                            `/uploads/human-talent/competency-evaluations/${file.filename}`,
+                        mimeType: file.mimetype,
+                        fileSize: file.size,
+                    })),
                 },
                 req.user
             );
@@ -786,6 +858,8 @@ export const completePersonnelCandidateCompetencyEvaluation = async (
                 result.validation,
         });
     } catch (error) {
+        await removeUploadedFiles(files);
+
         return res.status(400).json({
             message:
                 error instanceof Error

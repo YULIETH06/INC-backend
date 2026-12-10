@@ -286,6 +286,20 @@ export const completePersonnelCandidateCompetencyEvaluationService = async (
                     },
                 });
 
+            // Registra los PDF que soportan el resultado de la validación.
+            await tx.personnelCandidateCompetencyEvidence.createMany({
+                data: data.evidences.map((evidence) => ({
+                    competencyEvaluationId:
+                        competencyEvaluation.id,
+                    originalName: evidence.originalName,
+                    fileName: evidence.fileName,
+                    fileUrl: evidence.fileUrl,
+                    mimeType: evidence.mimeType,
+                    fileSize: evidence.fileSize,
+                    uploadedAt: validatedAt,
+                })),
+            });
+
             // Registra la evaluación de competencias en la auditoría.
             await createAuditLog(tx, {
                 actor: toAuditActor(authenticatedUser),
@@ -293,7 +307,7 @@ export const completePersonnelCandidateCompetencyEvaluationService = async (
                 action: AUDIT_ACTIONS.COMPETENCY_EVALUATION_COMPLETED,
                 entityType: "PersonnelRequisitionCandidate",
                 entityId: candidate.id,
-                description: `${candidate.name} – Requisición #${candidate.requisitionId}: ${data.isSuitable ? "apto" : "no apto"}`,
+                description: `${candidate.name} – Requisición #${candidate.requisitionId}: ${data.isSuitable ? "apto" : "no apto"} (${data.evidences.length} PDF de soporte)`,
             });
 
             const validation =

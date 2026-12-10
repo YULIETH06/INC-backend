@@ -14,6 +14,7 @@ import {
 import {
     authMiddleware,
     uploadCandidateTechnicalExam,
+    uploadCandidateCompetencyEvidence,
 } from "../../../middlewares/index.js";
 
 const router = Router();
@@ -69,11 +70,12 @@ router.patch(
 );
 
 // Completa la Fase 5 - Evaluación de Competencias.
-// Registra pruebas psicotécnicas, competencias, concepto general
-// y resultado en una sola petición.
+// Registra pruebas psicotécnicas, competencias, concepto general,
+// resultado y los PDF de soporte en una sola petición (form-data).
 router.patch(
     "/:candidateId/competency-evaluation",
     authMiddleware,
+    uploadCandidateCompetencyEvidence,
     completePersonnelCandidateCompetencyEvaluation
 );
 

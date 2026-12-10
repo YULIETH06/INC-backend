@@ -156,6 +156,7 @@ src/
 │   ├── uploads/
 │   │   ├── humanTalent/
 │   │   |   ├── candidateValidation/
+|   |   |   |   ├── uploadCandidateCompetencyEvidence.middleware.ts
 |   |   |   |   └── uploadCandidateTechnicalExam.middleware.ts
 │   │   │   └── requisitions/
 |   |   |      ├── uploadHiringConfirmationSupport.middleware.ts

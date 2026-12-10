@@ -843,8 +843,28 @@ model PersonnelCandidateCompetencyEvaluation {
 
   performedBy User @relation("PerformedCompetencyEvaluations", fields: [performedById], references: [id])
 
+  evidences PersonnelCandidateCompetencyEvidence[]
+
   @@unique([candidateValidationId])
   @@index([performedById])
+}
+
+model PersonnelCandidateCompetencyEvidence {
+  id Int @id @default(autoincrement())
+
+  competencyEvaluationId Int
+
+  originalName String @db.VarChar(255)
+  fileName     String @db.VarChar(255)
+  fileUrl      String @db.VarChar(500)
+  mimeType     String @db.VarChar(100)
+  fileSize     Int
+
+  uploadedAt DateTime @default(now())
+
+  competencyEvaluation PersonnelCandidateCompetencyEvaluation @relation(fields: [competencyEvaluationId], references: [id], onDelete: Cascade)
+
+  @@index([competencyEvaluationId])
 }
 
 model PersonnelRequisitionApproval {

@@ -47,3 +47,13 @@ export const removeUploadedFile = async (
 ) => {
     await removeFile(file?.path);
 };
+
+// Elimina varios archivos que multer acaba de subir (campo con varios archivos).
+// Se usa cuando la petición falla y los archivos no alcanzaron a registrarse.
+export const removeUploadedFiles = async (
+    files?: Express.Multer.File[]
+) => {
+    await Promise.all(
+        (files ?? []).map((file) => removeFile(file.path))
+    );
+};

@@ -78,4 +78,14 @@ export interface CompletePersonnelCandidateCompetencyEvaluationData {
     competencyValidations: PersonnelCandidateCompetencyValidationData[];
     generalConcept: string;
     isSuitable: boolean;
+    evidences: PersonnelCandidateCompetencyEvidenceData[];
+}
+
+// Datos de un PDF de soporte de la Evaluación de Competencias.
+export interface PersonnelCandidateCompetencyEvidenceData {
+    originalName: string;
+    fileName: string;
+    fileUrl: string;
+    mimeType: string;
+    fileSize: number;
 }
